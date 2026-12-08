@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- ACE Fire LA — Job Dashboard · v1.04 — Renewals from Ember. The Renewals radar now reads table ember_renewals in Supabase (team members only), refreshed every night at 2:30 AM by the VPS job ember-renewals.mjs from Ember's own test history: one row per BUILDING + system + cycle (Annual, 5-year, 3-year, semi-annual, quarterly), with the last test date, the due date and whether a future Ember appointment already exists. Each row shows the customer, the building address and the system. If the Supabase read is not available (no Team Chat sign-in yet) the old sheet-based list is used, unchanged. Dismissals of Ember rows are keyed by address. The renewal email and text no longer cite LAFD Regulation 4 for every system (Title 19 and non-LA cities are not Reg-4) and name the building address. Plus v1.03 — Renewals: no backflow or kitchen hoods. The Backflow category is gone from the Renewals radar, and completed jobs that mention backflow (double check, DCDA, RPDA) or kitchen hood suppression no longer produce a renewal, because Ace does not do that work. Nothing else changed. Plus v1.02 — Materials button. The header gets a Materials button that opens the Materials Tracker (acefirela.github.io/ace-materials) in a new tab. The tracker reads the same Supabase sign-in Team Chat uses, so nobody types a passcode; its own server decides admin, staff or no access. Field accounts do not see the button, except the emails in CONFIG.MATERIALS_FIELD_OK (hiding is a courtesy; the tracker's server is the gate). No data, sheet, auth or SMS behavior changed. Plus v1.01 — Today tab. The Handoff tab becomes Today: one home page with three sub-tabs — Critical / Follow up / FYI — that combine the latest shift handoff with the AI Today's Priorities list. The five priority cards no longer sit above every tab; in their place a one-line At-a-glance strip shows only the non-zero counts (All stats still opens the tiles). Critical = P1 priorities + the handoff's Needs attention; Follow up = P2/P3 priorities + new customers, updates, waiting on customer, stale open items and suggested next actions; FYI = the handoff's FYI rows (the mapping is the TD_SEGS table in the Today module). Every ranked priority is listed, not just the top five. The Today tab badge counts critical items; empty tab badges are hidden. Phone header: buttons stay on one line. No data, sheet, auth, SMS or role behavior changed; Field accounts still never see the tab. Plus v1.00 — SMS fast refresh. New texts no longer wait for the 5-minute full reload (or for an unsaved edit to be saved): every 30 s, while the page is visible, the dashboard re-reads only SMS Outbox + SMS Inbox and redraws only the Texts badge and filter counts, the Texts list and the open conversation — never renderAll(), so edits elsewhere are untouched. Outgoing status changes (queued → sent / failed) show the same way. Every SMS read (fast refresh and full reload) is applied only if no newer read or SMS write began after it left, no read is issued while a send or SMS cell write is open, and a failed or malformed read keeps what is shown instead of blanking it. A reply arriving in an open conversation is marked read only while the window has focus, so a thread left open on an unattended screen does not hide it from the team; scroll position is kept unless the reader is already at the newest message. The v0.96–v0.99 send safeguards are unchanged. Plus v0.99 — one review fix on v0.98 before its first deploy (v0.98 never shipped). A request id that is not found in the Outbox no longer counts as proof the text was not queued — a delayed write can land after the lookup. Uncertain outcomes now stay Status unknown: Check again only looks the id up, and the only way to resend is Send anyway (thread strip) or Send again (composer), each behind a confirm that the user has checked the SMS Outbox tab; found still resolves to sent. Only a definite rejection (4xx, nothing written) is Not sent with a plain Retry. Plus v0.98 — two review fixes on v0.97 before its first deploy (v0.97 never shipped). Uncertain sends are no longer guessed at: every dashboard text carries a request id in SMS Outbox column M (falls back to 12 columns if the grid is narrower), api() errors carry their HTTP status, and a failure with no response or a 5xx is resolved by looking the id up — found means it went through, absent means Not sent with a Retry that re-checks and reuses the id, and an impossible lookup means Not confirmed with Check again instead of Retry. Uncertain thread replies always stay in the strip, never back in the box. The composer applies the same rule (Send again on an unconfirmed text checks first), and on success closes only if it still shows exactly what was sent, so edits made while queueing stay open. Plus v0.97 — two review fixes on v0.96 before its first deploy (v0.96 never shipped). Send context is now passed explicitly: queueSmsRow / logSmsActivity take ctx + type from their caller instead of reading the smsCtx / smsType globals, the thread reply path never touches those globals, and the composer snapshots its context at click time — a reply finishing while a quote composer was open used to overwrite that composer's customer / ref / type and switch off its staff-number check. The composer also refuses a second identical send while one is queueing, and on success closes only the composer the send came from. A failed thread reply is never lost: it returns to the box or draft when empty, otherwise it is kept above the reply box with Retry / Edit / Discard. Plus v0.96 — four review fixes on v0.95 before its first deploy (v0.95 never shipped). Sending: one send in flight per conversation (stepping away and back re-enabled Send mid-request with the same text still in the box, so a second click queued the SMS twice) and the text now leaves the box on submit, so a finishing send can never wipe a newer reply; on failure it is put back only into an empty box or empty draft. The instant-paint cache is now bound to the Google account that wrote it and refused for any other or unknown account. Reminder Skip/Restore requires the purpose key to match when the row has one (the hourly refresh can reuse the row for another reminder to the same phone) and the status to still be PREVIEW/SKIPPED. Plus v0.95 — Texts: step between conversations without closing. An open conversation gets a Prev / Next strip (with "3 of 25") and the ← → keys walk the same list it was opened from, filter and search included; the list is snapshotted at open so reading a thread under Unread cannot make Prev skip. The arrows step only when they mean nothing else (no modifier, not in an input, reply box empty). Unsent reply text is now kept per conversation, so a half-typed message can never ride along to the next client; a send that finishes after a step clears only its own draft. The drawer ignores the arrows while a conversation sits on top of it, and the jump-to-first-unread scroll is measured against the message pane. Plus v0.94 — two review fixes on v0.93 before its first deploy (v0.93 never shipped). The missed-call template is now pure GSM-7: the v0.93 wording carried an em dash and curly apostrophes, which force UCS-2 encoding and drop the per-segment limit from 160 to 70/67 characters — the ~167-character apology billed as THREE segments; the reworded ASCII version says the same thing in ~132 characters and ONE segment (smsSegInfo in the composer confirms it live). And the two compose action chips now render BEFORE the Open/Unread/Done/All filter chips: the filter bar scrolls horizontally on phones, so appending the actions last could park \u260E Missed call off-screen at 360-412px — the exact discoverability problem the blue styling was added to solve. Plus v0.93 — the compose chips look like actions, and missed calls get a one-tap template. The \uFF0B New text chip was styled as just another filter chip and got missed in the field; compose chips now carry .fchip.act — solid --blue with white text, the same action color as Send — so they read as buttons, not filters. A second chip, \u260E Missed call, opens the same guarded free composer pre-filled with the missed-call apology template (sorry-we-missed-you wording pointing at CONFIG.COMPANY_PHONE, the 818 clients actually dialed — the caller-ID mismatch this whole feature exists to soften), queued as type 'missed-call' so reports can tell apologies from ordinary manual sends. openManualText(body, type) is generalized under the hood; the chip click handlers wrap it in arrow functions so a click event can never be mistaken for a template body. Everything else — the fail-closed staff-directory gate, literal-text queueing, identity stamp — is unchanged from v0.92 and applies to both chips. Plus v0.92 — review fixes on v0.91 before its first deploy (v0.91 never shipped). The manual staff-number guard now FAILS CLOSED: staffNameForPhone() reads state.teamPhones, which is {} until a Supabase-bound directory read or an identity-bound cache hydration, so on a device that never did the Team Chat opt-in a manual send to a teammate's handset would have sailed through the v0.91 check. teamPhonesReady() — non-empty map AND teamPhonesFor equal to the signed-in Google email — now gates manual sends at the send boundary; until the roster is proven loaded and bound to this identity, free compose refuses with instructions rather than guessing. Reply/quote/renewal paths keep their v0.83 behavior; the umbrella fix remains server-side rejection in the SMS Outbox consumer, tracked as the next Apps Script work. Second, outbound queueing gets the same literal-text protection the inbound poller got: SMS Outbox is operational data read by the Twilio automation, and valueInputOption=USER_ENTERED lets Sheets parse a body of '=1+1' as a formula or coerce a '+1...' destination to a number — sheetText_() apostrophe-guards to, name and body (guarding '=', '+', '-', '@', with the empty-string charAt/indexOf lesson from InboundSms.gs baked in), while the timestamp column keeps USER_ENTERED parsing that downstream consumers were built against. Third, markThreadRead() is no longer fire-and-forget: a failed batchUpdate rolls the local read flags back to unread and says so, instead of showing messages as read that the sheet still has unread. Plus v0.91 — the Texts tab gets free compose and threads open at the newest message. openThread() rendered (and scrolled) #tBody while #threadWrap was still display:none, so the scroll was a no-op and every thread opened at the OLDEST bubble — after a send, with the modal already visible, the very same line worked, which is why sending looked fine while opening did not; the scroll now runs a frame after the wrap turns visible, landing on the first unread bubble when one exists (inbound bubbles carry an .unread class for exactly this) and the newest message otherwise. A ＋ New text chip on the Texts filter bar opens the existing full composer with an empty, editable To — the plumbing was already there for quote/renewal flows; what is new is the entry point and the guard: smsCtx.manual makes the staff-handset check apply at the send boundary even with NO customer name attached, because the v0.83 teammate exemption is for reply threads and must not leak into free compose — a manual send to a staff number is refused by name with its own wording, since 'fix the Customers row' is advice for a different mistake. Manual sends queue with type 'manual' through the same SMS Outbox append and identity stamp. The Texts empty-state now mentions the button and says client replies arrive within about a minute (the InboundSms.gs poller), not five. Plus v0.90 — the deep link survives sign-in, and the sign-in gate says what it is doing. The Google Sheets access token is memory-only BY DESIGN and stays that way: it carries the spreadsheets scope (every sheet the user can reach) and gmail.send, so it must never sit in storage -- a v0.89 build that persisted it was rejected in review and never deployed; the lasting fix is a Sheets relay behind the Supabase JWT, which is the next piece of work. What changes here: the gate shows "Reconnecting as <email>" while the silent attempt runs and a plain explanation when it fails, and the Sign in button passes the account hint it was omitting. silentToken() is single-flight with per-attempt bookkeeping, so an overlapping api() 401 retry shares the one attempt and a stale 8 s timeout can only clear itself (before, an overlap could strand the api() caller forever); a click during a pending attempt supersedes it so a blocked popup produces a visible error instead of nothing; a click before GIS has loaded says so instead of throwing; a token that arrives while the app is already showing is kept without re-running onSignedIn(). The deep-link poller no longer dies 120 s after parse: it runs until the link resolves (30 min hard cap), the gate shows "After you sign in, this link will open (213) 820-6568", and the link is not burnt by a mid-session re-gate. Team Chat and Properties share ONE Supabase client (window.__sb). ?debug=1 (or localStorage acefire_debug=1) logs breadcrumbs at silentToken, the api() 401 branch, Supabase session transitions, every tryDeepLink early return and poller teardown -- values only, never a token. The in-drawer Team Chat sign-in is a once-per-device opt-in for chat, not a second gate; its wording now says so. Plus v0.88 — the ?phone= deep link (the on-call SMS from Retell/n8n) now resolves only after loadAll() has finished, never against the localStorage snapshot or the half-populated state that exists between the first batchGet and the Roles read: state.freshLoads / state.loadErrors are session-only counters loadAllRun() bumps on success / failure, and tryDeepLink() waits on them. The Texts-thread fallback for an SMS-only number is gated by the same visibleTabs() predicate that hides the Texts tab, and additionally by state.rolesResolved, so a Field account (or an unresolved role) can never be shown a customer conversation through a link; it gets a plain no-record message instead. A staff handset supplied as the caller is never treated as a customer: the deep link gives the team-phone map a bounded 3 s grace to arrive on a first sign-in (TC.phonesSettled marks the directory read as finished, session or not), then names the teammate for Field users or opens their Team thread for the office. If the fresh load fails, cached rows are still searched, but the no-match message says the data did not load rather than pretending there is no record. Badge bumped past the unbadged v0.86/v0.87 deep-link work. Plus v0.85 — the empty-directory rule moves from loadTeamPhones() to adoptTeamPhones_(), which is where the replacement actually happens. v0.84 checked it at response time, and in the Supabase-first race that check runs before hydrateCache(), so state.teamPhones is still {} and a zero-row read sees nothing to protect; {} is truthy, so it parked as pendingTeamPhones and then overwrote the good cached map that hydration restored moments later -- re-arming the guarded call in precisely the ordering the pending mechanism was added to handle. Enforced at the adoption boundary, the rule holds whichever of cache, Google identity and Supabase identity lands first, and a zero-row result is now discarded outright so it cannot ambush a later bind. A non-empty read still replaces wholesale, so a removed teammate stops being named. Plus v0.84 — three fixes from review of v0.83. The pending staff directory is now adopted AFTER hydrateCache(), not before: adoptTeamPhones_() calls saveCache(), and before hydration state.lastLoad is 0, so the v0.83 ordering wrote a ts:0 cache over the good one and hydrateCache() then deleted it as stale -- destroying the instant-paint cache in the very race v0.83 added the bind to fix. adoptTeamPhones_() also now declines to persist until a real load has happened. Second, a successful ZERO-row directory read no longer replaces a known-good map: the view returns [] both for an empty roster and for an is_team_member() miss, so accepting it would blank the map and re-arm the guarded call -- the same reasoning that keeps the map through sign-out. A non-empty result still replaces wholesale, so a removed teammate does stop being named. Third, the drawer resolves dPhone before the Call block, so a blank quote phone with a good Customers number now offers Call as well as Text. Plus v0.83 — closes five gaps found in review of v0.82. The v0.82 guard checked the number a dialog was OPENED with, but #cTo and #sTo are editable, so placeCall() and the #sSend handler now re-check the field contents at the actual send boundary. Quote cards no longer pre-strip a staff number to '' before openCaller/openTexter -- that left a blank recipient and destroyed the named refusal -- they pass the raw number and let the guard explain whose it is. Call and Text visibility now agree: both appear whenever a number exists and both refuse by name, because a staff number in a quote row is bad data that should be surfaced, not hidden. Drawer Quote Text passes its already-resolved dPhone instead of re-reading the quote row and discarding a legitimate Customers fallback, and drawer Call does the same. The cached directory is adopted only once the Supabase and Google emails are both known and equal, with a pending hand-off from onSignedIn() to close the startup race; an already-cached map stays in force meanwhile so the guard is never disarmed. Plus v0.82 — the staff-handset map is now a customer-contact safety guard, not only a Texts label. Review of v0.81 was right: naming Ernesto's thread fixed the caption but left the cause, a Customers row for Judy Mickens carrying his handset. Renewals took the Customers phone first, quote cards trusted column D, and the drawer took quote-phone-or-Customers-phone, none checking the roster, so a renewal addressed to Judy could dial or text Ernesto. customerPhone() now gates every customer destination and returns '' meaning KEEP LOOKING, so a customer with a bad directory row is still reached on the real number from a quote row rather than losing their buttons. openCaller/openTexter refuse as a last line of defence when a customer name is present, naming the teammate so the bad row can be found; the free-dial pad passes no name and still works. The cached map is bound to the Google account that fetched it, and is deliberately NOT cleared on Supabase sign-out -- an empty map re-arms the exact call this guard prevents. Plus v0.81 — teammates are named in the Texts tab. The call-notification system texts a staff handset before transferring a caller, so those threads were sitting in the list as bare phone numbers — and worse, one of them (Ernesto's 818 571-7045) was being labelled with a client name a stale Customers row happened to carry. A new team-gated Supabase view, public.team_phone_directory, projects ONLY display_name + a 10-digit key out of voice_staff (which stays deny-all to the browser: RLS on, zero policies), so the dashboard can name a handset without ever seeing an email, a voice flag or a raw E.164 string. Threads on a staff handset now show the teammate's name, a violet “Team” badge and a violet left rail in the list and in the thread header; any customer-directory match on a staff number is discarded as the mis-match it is, which also keeps contact preferences and email threading — both customer-scoped — from firing on a teammate. The map is cached like state.roles, so labels are correct on first paint and a failed read keeps the last good map rather than silently reverting everyone to digits; with no Supabase session at all the tab behaves exactly as v0.80 did. The thread's ✎ Name button hides on team threads, since a roster name always wins and the button would otherwise be a no-op. Plus v0.73 — Handoff is the home screen: the Handoff tab moves to the FIRST position in the tab bar and is the default active tab on load, so opening the dashboard lands on the latest shift handoff. Field accounts never see the tab, and the existing applyRoleUI guard (visibleTabs fallback) already re-homes them to Tracker — no new gating code. Sheet tabs, data loading, and every other behavior unchanged from v0.72. Plus v0.72 — Handoff tab: shift handoffs move from email into the dashboard. A new Handoff tab (Admin + Back office; hidden from Field by the existing visibleTabs filter) renders rows of the 'Handoff Feed' sheet written by the ACE Shift Handoff service v1.9 — headline + read-time line, Needs attention / New customer conversations / Updates / Waiting on customer / FYI sections, numbered next actions, and Open items going stale — with a picker over the last 30 boundaries and a Refresh that re-reads only the feed tab. Q#/J# chips open the matching record drawer when that row is loaded (comma-insensitive key match via quoteNum); the global search box filters the rendered thread cards. The feed is an optional tab: missing tab, empty tab, or an unparsable payload renders a friendly empty state, never an error, and the tab lazy-loads on first open so the core app pays nothing. Plus v0.71 — review fixes on the outcome stamping before its first deploy (v0.70 never shipped, so no unmarked stamps exist in any sheet): stamps now carry an explicit provenance marker — the cell value is “Stopped — <answer>” — and ONLY marked cells are ever rewritten or cleared, so a human-typed value that happens to equal the outcome text can never be erased; Save treats generated stamps as compare-and-set writes — commitEdits rereads the live K:M row after resolving the target and drops any stamp whose live cell now holds a real unmarked value (the outreach automation may have written a date since the page loaded), keeping the newer sheet value, reconciling the cache and the activity-log old value to it, and telling the user what was kept in the save toast — human-typed edits keep the app's normal last-write-wins behavior, only generated stamps are guarded; and fuTag renders a marked stamp as an honest gray “stopped” badge (title shows the outcome) instead of “Emailed/Texted/Called <outcome>”, which read as completed outreach that never happened. Plus v0.70 — closing a quote stands the outreach automation down: picking an outcome now stamps the same answer (plain text, no colour dot) into whichever of the Email / Text / Call columns (K/L/M) are still blank, because the Apps Script outreach automation only acts on BLANK cells — a filled cell is the off switch. Cells already holding a date or a typed note are never touched; changing the answer rewrites only cells still holding the previous stamp, and clearing the outcome (reopening the quote) blanks those same cells, re-arming the automation. Stamps are ordinary pending edits — Revert drops them, Save writes outcome + stamps in one batchUpdate, and the activity log records every column with undo data. Recolouring an answer never rewrites the contact columns (the stamp carries no dot on purpose). Plus v0.69 — Properties list fits the phone + current-work filters: the list grid track is minmax(0,1fr) with min-width:0 cards (the v0.68 min-content lesson one level up \u2014 the longest nowrap client name was setting the page width, which is why the list screen rendered zoomed out), the filter strip hides its scrollbar track on phones, and two new chips \u2014 \u201cCurrent jobs\u201d and \u201cCurrent quotes\u201d \u2014 filter to properties with live work, counted and matched through the same predicate-gated activeIdx the cards use (both fall to 0/empty pre-load and for Field accounts). Plus v0.68 — phone-overflow fix from field screenshots: the detail's single-column grid now uses minmax(0,1fr) (a bare 1fr track can't shrink below content min-content, so long nowrap lines in Active-work rows stretched the column past the card edge and widened every sibling's wrap width), columns get min-width:0, and record keys display normalized (\u201c#1,122\u201d \u2192 \u201c#1122\u201d) in Active-work rows and the Needs-a-property queue while UIDs stay untouched. Plus v0.67 — mobile fixes from field screenshots: linked record references in the property detail are now tappable chips \u2014 each reference that resolves to a loaded row (closed and expired quotes still live in the Quotes tab, paid jobs in Tracker) opens that record's drawer over the property, muted when no longer active, and only references with no loaded row remain flat text marked historical (rowForRef prefers the tab matching the link's source_type); and the \u201cNeeds a property\u201d queue wraps on \u2264640px \u2014 badge, number and Open-record button on the top line, full-width title below \u2014 instead of squeezing titles to a word per line. Plus v0.66 — review fixes on Active work: a shared isLiveRecord() predicate (mirroring the app's own Quotes \u201cActive\u201d filter and Tracker paid/cancelled markers) now decides what counts, so closed and expired quotes and paid or cancelled jobs are excluded from both the detail section and the \u201cN active\u201d chip; and the detail rows are genuinely two lines \u2014 customer and job brief are block-level, so each truncates with its own ellipsis. Plus v0.65 — active work visible from the property: the detail gains an \u201cActive work\u201d section with one tappable row per live quote and tracker job linked to the property (#key, customer, job brief; tapping opens the record's drawer OVER the property, so Back returns to it \u2014 the nested-safe v0.60 pattern), and list cards show a green \u201cN active\u201d chip when a property has live work. Built on a memoised activeIdx() over the active tabs via the same gated propForRecord path as the system chips; historical references stay text since their rows no longer exist to open. Plus v0.64 — comment accuracy only (no behavior change): the two inline comments flagged in review now describe current behavior — the card pick comes from P.custLatest (not CU[0]/dedupe), and the \u201cCustomer on file\u201d label applies to a SELECTED undated row, of which there are currently zero. Plus v0.63 — comment accuracy only (no behavior change from v0.62): the labelling claim now states what the UI does per CARD rather than per relationship. Plus v0.62 — the latest-customer claim is now backed by data: valid_from was backfilled on 551 of 562 frozen customer relationships from the newest linked Wix quote per customer (evidence table wix_quote_customers, checksum-verified against the export), the query orders valid_from DESC nulls-last with customer_name ASC as a deterministic tiebreak, the card picks the RAW first row (newest spelling, never dedupe's older variant), and a selected customer without a date is labelled \u201cCustomer on file\u201d instead of \u201cLatest customer\u201d (after the backfill, zero cards are actually affected \u2014 all 11 undated rows are non-selected variants; the label is the honest fallback). Plus v0.61 — the property card's top-right slot now shows the LATEST client name (mechanics superseded in v0.62: the pick is P.custLatest from the raw server-ordered rows, not dedupe output) instead of the freeze grade chips, which were provenance rather than action \u2014 they remain in the detail view next to Address check, and the one actionable grade, \u201cneeds review\u201d, still shows its chip on the list. Plus v0.60 — nested-transition fix from review: tapping a record in Change History while a property detail is open underneath no longer switches main tabs (the tab switch fired leaveDetail's history.back() between beginReplace and the drawer's open, recreating the queued-traversal race); the drawer now opens over the property — stack [propsel, drawer] — so Back closes the drawer and returns to the property naturally. All other paths unchanged. Plus v0.59 — race-free surface transitions: history.back() is a QUEUED async traversal, so the close-then-push pattern in drawer\u2192property, unread-popover\u2192drawer and change-history\u2192drawer could let the queued traversal pop the freshly pushed entry and desync the stack (the next Back would leave the app). BackNav.beginReplace() now closes the outgoing surface without queuing anything and the incoming open() reuses the entry via synchronous history.replaceState() at the same depth \u2014 nothing queued, nothing to race. Call sites guard on the target surface not already being open. The navigation harness models Back asynchronously (queued traversals + flush) as review required. Plus v0.58 — back-navigation stack fixes from review: one centralized leaveDetail() owns every exit from the property detail (property Back button, filter chips, and all main-tab navigation via a renderContent hook), clearing the selection AND consuming the propsel history entry so nothing stale survives a tab switch; the popstate closer is defensive (no-ops when nothing is selected, re-renders only when Properties is active); and propOpen() invoked from an open record drawer closes the drawer first, so the history stack matches the screen and one Back press does what it looks like it should. Plus v0.57 — job briefs and a working back button: Tracker rows show a compact 2-3 word chip of what the job is (system + kind, e.g. \u201cSprinkler annual\u201d, \u201cAlarm repair\u201d) derived from the title; and BackNav gives every overlay (record drawer, email/text composers, thread, change history, unread popover) and the property detail one history entry, so the hardware/browser back button closes the topmost open surface instead of leaving the page \u2014 leaving was what read as \u201cback logs me out\u201d, since the memory-only Sheets token forces the sign-in gate on return. Surfaces closed by their own X consume their entry; with nothing open, back exits normally. Plus v0.56 — comment hygiene only: the historical v0.54 portion of this comment now scopes address checks to teammates with Properties access; no behavior changes from v0.55. Plus v0.55 — review fixes on the address-check flow: the section renders ONLY when the property_reviews dataset actually loaded (P.reviewsOk), so a failed optional query hides the buttons instead of inviting a doomed submit; wording corrected — checks are scoped to any signed-in teammate with Properties access (Field accounts never see the layer); and the reviewer receives the RLS/grant evidence in the bundle: SELECT + INSERT to authenticated only, INSERT pinned server-side to the JWT email, no UPDATE/DELETE policies or grants, anon fully revoked. Plus v0.54 — phone-friendly property cards (the row wraps on \u2264640px: id + alert + chip on the top line, full-width wrapping title below, no more mid-address ellipsis) and teammate address checks: every property detail has an Address check section where any signed-in teammate with Properties access can Confirm the grouping or Flag a problem with a note; verdicts land in the insert-only property_reviews table (reviewer pinned to the JWT email, no edits or deletes) and are folded into the frozen grades periodically through the controlled freeze workflow. Loaded as the optional eighth dataset with the same failure isolation as the chip table. Plus v0.53 — final containment edge: the popover's height cap is the actual nonnegative space on the chosen side with no imposed minimum (the old 120px floor could push it past the viewport bottom in very short viewports); in a tiny viewport the list simply gets short and scrolls. Plus v0.52 — popover review fixes: the unread list is now vertically contained (it fits below the pill only when there's room, capping its height to the space that exists, and flips above the pill with the same cap otherwise — it never extends past the viewport), and archived rows are plain containers holding the Mark-read button, so no button nests inside another. Plus v0.51 — the team-message pill works: it now has its own styling scaled to the dark attention bar (it borrowed the stats-grid look before), and clicking it opens an unread list where every row does something — threads on active records open their drawer, threads on archived records are labelled "(archived)" with a Mark-read button (the old handler silently did nothing for these, which is why the pill felt dead), plus Mark all read. The popover closes on outside click, Escape, or scroll. Plus v0.50 — confidence chips in plain language: the freeze grades (high / probable / ambiguous / resolved_split / multi_address_unsplit) now render as "address verified", "address probable", "needs review", "split property" and "multi-building", each with a title-attribute explanation; colors and stored values are unchanged. Plus v0.49 — failure isolation for the chip table: the six core property datasets stay load-fatal, but an error from the optional property_systems query (missing table, late migration, RLS misconfiguration) now only logs a warning and leaves the persistent set empty — the layer comes up and live workbook-derived chips keep working, exactly as v0.47 did. Plus v0.48 — persistent system chips: a precomputed property_systems table in Supabase (built server-side from linked quote/tracker titles PLUS Ember appointment system data, additive across refreshes) is loaded as the seventh property dataset and unioned with the live in-browser derivation — so chips no longer depend on the evidence rows still existing in the workbook. Coverage jumps from the handful of properties whose titles happen to be loaded to every property with classified history (137 today; the pre-mirror historical titles are a pending one-time seed backfill). Plus v0.47 — role resolution now requires a FRESH Roles response: cache hydration shapes the UI but never authorizes the property layer (a demotion since the last visit takes effect before any data moves), and a failed Roles read no longer resolves — only a successful response, or the tab's confirmed absence (Google 400 "Unable to parse range", the legacy open-roster case), sets rolesResolved. Network, auth and quota failures keep the layer closed. Plus v0.46 — review fixes on the property layer: the layer now fails CLOSED until the Roles roster has actually been read (state.rolesResolved), so a saved Supabase session can no longer pull the six property datasets before a Field role is established — every exported accessor is gated and the load starts only on the roster-resolved signal (server-side RLS remains tracked as role-enforcement Phase 2). System chips now read the archives too — Archive (paid jobs) and Quotes Archive (expired quotes) — because 290 properties have system evidence only in historical titles; and the classifier catches "Central Station" (Alarm), "Back Flow", hyphenated Fire-Pump/Stand-pipe, while "double check" only counts with a device word after it. Plus v0.45 — system types on Properties: each property shows chips for the systems on site (Sprinkler / Alarm / Backflow / Hydrant / Fire pump / Standpipe / Extinguisher), derived read-only from the titles of its linked quote and tracker records, in the list, in the detail view, and in property search (typing "backflow" filters the list). Nothing is written to the frozen layer; a property whose titles name no system shows no chips. Plus v0.44 — safe-area follow-ups from review: the sticky-tab watcher is guarded while #app is hidden and refreshed the moment sign-in reveals it, the toast subtracts the left/right insets from its width, and the loading bar sits below the notch instead of top:0. Plus v0.43 — complete iOS safe-area coverage: the sticky tab bar pins below the status bar (a painted backdrop strip while stuck keeps page content from scrolling through the notch band), and every fixed surface — record drawer, change-history panel, full-screen email/SMS/thread dialogs — insets for the notch, rounded corners and home indicator, including the ≥900px overrides that previously stripped those insets (the desktop .d-foot override was dropping the home-indicator padding). Plus v0.42 safe-area page containers and v0.41 installable web app: PNG icons at 192/512 (plus maskable), manifest generated at runtime with ABSOLUTE start_url/scope/id, iOS safe-area insets, no orientation lock. Earlier — tab icon and installable home-screen app (embedded, still one file) — "Unlinked" queue on Properties: records with no property are listed with a suggested match, so linking an existing site or spotting a genuinely new one is a glance rather than an audit. Plus v0.37 — Tracker quote numbers arrive comma-formatted ("1,242"), so property matching now strips separators: Tracker chips go from 69 to 145 of 148 rows. Plus v0.36 Properties wide-screen layout (list becomes a responsive grid, detail splits into two columns on a wide monitor) on top of v0.35 phase 2: every quote/tracker row that maps to a frozen property shows its P-number, and tapping it opens that property. The drawer shows the property and address for the open record. Chips are hidden from Field accounts, which cannot open Properties. Read-only: the frozen layer (P-0001…P-0501) is never written from here. -->
+<!-- ACE Fire LA — Job Dashboard · v1.08 — Two review fixes on v1.07. (1) An Ember renewal shows "Quote out" only on a verified property link or a full street address in the quote title (number, street name and street type all agree). Anything less reads "check building", also for a customer with a single building in the renewal list, and a different street or street type at the same number is not a match at all. (2) The Ember renewals list now belongs to one Team Chat account: it is dropped on sign-out or when the account changes, a read still in flight is ignored, and a clean read that returns nothing or a permission error drops it too. Only a network failure for the same signed-in account keeps the last good list. Nothing else changed. Plus v1.07 — Four review fixes on v1.06. (1) The property layer now belongs to one Team Chat account: when that account signs out or another one signs in, everything loaded for the first (properties, links, tester notes, the system register) is dropped, a request still in flight is ignored, and the layer is read again under the new account. (2) An Ember renewal shows "Quote out" only for a quote that belongs to that building, by the quote's property link or the address in its title, so a customer with several buildings no longer gets one quote marked on all of them. A quote that cannot be tied to a building reads "check building" and is not passed to the outreach draft. (3) Tester notes and the system register are read again for a building when it is opened and on the regular background refresh, at most once a minute per building, so a teammate's note shows without reloading the page. (4) A failed Activity Log read keeps the last good rows instead of emptying them. Nothing else changed. Plus v1.06 — Properties: tester notes and system register. The property detail page gets two sections, placed right before Address check. "Systems in the building" reads Supabase table property_system_details (one row per system: description, last tested, tested by, next due, cycle, who monitors it) and is read-only in the browser; a next-due date that has passed shows in red. "Tester notes" reads Supabase table property_notes, newest first, and has an Add note box (note, optional system, who gave the note) that inserts one row with entered_by pinned to the signed-in email. Notes are insert-only: no edit and no delete from the browser. No prices and no passcodes belong in either section. Both tables are optional datasets, handled like property_reviews: if one is missing or blocked, only that section is hidden and the property layer still loads. A half-typed note survives the background refresh. Nothing else changed. Plus v1.05 — Renewal details. Every row on the Renewals tab now opens a detail panel (v1.04 Ember rows were not clickable at all): building, system, scope, cycle, last test, due date, the next Ember appointment and its type, the open quote, the contact on file and the reason when one is missing, the other renewals at the same building, and the outreach history. The panel links to the Properties record: by the job number for sheet-based renewals, by street address for Ember rows (labelled as an address match, and as a close match when it is not exact). Outreach is now traceable per renewal: emails, texts, calls and dismissals made from a renewal write their Activity Log row with the renewal key (E|<ember_renewals key>, the same key the Renewal Status tab uses) instead of a blank, the row shows the latest contact of the current cycle, and loadActivity keeps every E| row so that history is not cut off by the 1,500-row Activity window. SMS Outbox, Email Log and the Voice service still receive the job number or blank exactly as before: those columns mean quote / job number to the automations that read them. Calls placed from a renewal are logged under Renewals instead of Quotes / Dialer. Leaving the Renewals tab closes the panel. No sheet layout, Supabase table, auth or SMS send behavior changed. Plus v1.04 — Renewals from Ember. The Renewals radar now reads table ember_renewals in Supabase (team members only), refreshed every night at 2:30 AM by the VPS job ember-renewals.mjs from Ember's own test history: one row per BUILDING + system + cycle (Annual, 5-year, 3-year, semi-annual, quarterly), with the last test date, the due date and whether a future Ember appointment already exists. Each row shows the customer, the building address and the system. If the Supabase read is not available (no Team Chat sign-in yet) the old sheet-based list is used, unchanged. Dismissals of Ember rows are keyed by address. The renewal email and text no longer cite LAFD Regulation 4 for every system (Title 19 and non-LA cities are not Reg-4) and name the building address. Plus v1.03 — Renewals: no backflow or kitchen hoods. The Backflow category is gone from the Renewals radar, and completed jobs that mention backflow (double check, DCDA, RPDA) or kitchen hood suppression no longer produce a renewal, because Ace does not do that work. Nothing else changed. Plus v1.02 — Materials button. The header gets a Materials button that opens the Materials Tracker (acefirela.github.io/ace-materials) in a new tab. The tracker reads the same Supabase sign-in Team Chat uses, so nobody types a passcode; its own server decides admin, staff or no access. Field accounts do not see the button, except the emails in CONFIG.MATERIALS_FIELD_OK (hiding is a courtesy; the tracker's server is the gate). No data, sheet, auth or SMS behavior changed. Plus v1.01 — Today tab. The Handoff tab becomes Today: one home page with three sub-tabs — Critical / Follow up / FYI — that combine the latest shift handoff with the AI Today's Priorities list. The five priority cards no longer sit above every tab; in their place a one-line At-a-glance strip shows only the non-zero counts (All stats still opens the tiles). Critical = P1 priorities + the handoff's Needs attention; Follow up = P2/P3 priorities + new customers, updates, waiting on customer, stale open items and suggested next actions; FYI = the handoff's FYI rows (the mapping is the TD_SEGS table in the Today module). Every ranked priority is listed, not just the top five. The Today tab badge counts critical items; empty tab badges are hidden. Phone header: buttons stay on one line. No data, sheet, auth, SMS or role behavior changed; Field accounts still never see the tab. Plus v1.00 — SMS fast refresh. New texts no longer wait for the 5-minute full reload (or for an unsaved edit to be saved): every 30 s, while the page is visible, the dashboard re-reads only SMS Outbox + SMS Inbox and redraws only the Texts badge and filter counts, the Texts list and the open conversation — never renderAll(), so edits elsewhere are untouched. Outgoing status changes (queued → sent / failed) show the same way. Every SMS read (fast refresh and full reload) is applied only if no newer read or SMS write began after it left, no read is issued while a send or SMS cell write is open, and a failed or malformed read keeps what is shown instead of blanking it. A reply arriving in an open conversation is marked read only while the window has focus, so a thread left open on an unattended screen does not hide it from the team; scroll position is kept unless the reader is already at the newest message. The v0.96–v0.99 send safeguards are unchanged. Plus v0.99 — one review fix on v0.98 before its first deploy (v0.98 never shipped). A request id that is not found in the Outbox no longer counts as proof the text was not queued — a delayed write can land after the lookup. Uncertain outcomes now stay Status unknown: Check again only looks the id up, and the only way to resend is Send anyway (thread strip) or Send again (composer), each behind a confirm that the user has checked the SMS Outbox tab; found still resolves to sent. Only a definite rejection (4xx, nothing written) is Not sent with a plain Retry. Plus v0.98 — two review fixes on v0.97 before its first deploy (v0.97 never shipped). Uncertain sends are no longer guessed at: every dashboard text carries a request id in SMS Outbox column M (falls back to 12 columns if the grid is narrower), api() errors carry their HTTP status, and a failure with no response or a 5xx is resolved by looking the id up — found means it went through, absent means Not sent with a Retry that re-checks and reuses the id, and an impossible lookup means Not confirmed with Check again instead of Retry. Uncertain thread replies always stay in the strip, never back in the box. The composer applies the same rule (Send again on an unconfirmed text checks first), and on success closes only if it still shows exactly what was sent, so edits made while queueing stay open. Plus v0.97 — two review fixes on v0.96 before its first deploy (v0.96 never shipped). Send context is now passed explicitly: queueSmsRow / logSmsActivity take ctx + type from their caller instead of reading the smsCtx / smsType globals, the thread reply path never touches those globals, and the composer snapshots its context at click time — a reply finishing while a quote composer was open used to overwrite that composer's customer / ref / type and switch off its staff-number check. The composer also refuses a second identical send while one is queueing, and on success closes only the composer the send came from. A failed thread reply is never lost: it returns to the box or draft when empty, otherwise it is kept above the reply box with Retry / Edit / Discard. Plus v0.96 — four review fixes on v0.95 before its first deploy (v0.95 never shipped). Sending: one send in flight per conversation (stepping away and back re-enabled Send mid-request with the same text still in the box, so a second click queued the SMS twice) and the text now leaves the box on submit, so a finishing send can never wipe a newer reply; on failure it is put back only into an empty box or empty draft. The instant-paint cache is now bound to the Google account that wrote it and refused for any other or unknown account. Reminder Skip/Restore requires the purpose key to match when the row has one (the hourly refresh can reuse the row for another reminder to the same phone) and the status to still be PREVIEW/SKIPPED. Plus v0.95 — Texts: step between conversations without closing. An open conversation gets a Prev / Next strip (with "3 of 25") and the ← → keys walk the same list it was opened from, filter and search included; the list is snapshotted at open so reading a thread under Unread cannot make Prev skip. The arrows step only when they mean nothing else (no modifier, not in an input, reply box empty). Unsent reply text is now kept per conversation, so a half-typed message can never ride along to the next client; a send that finishes after a step clears only its own draft. The drawer ignores the arrows while a conversation sits on top of it, and the jump-to-first-unread scroll is measured against the message pane. Plus v0.94 — two review fixes on v0.93 before its first deploy (v0.93 never shipped). The missed-call template is now pure GSM-7: the v0.93 wording carried an em dash and curly apostrophes, which force UCS-2 encoding and drop the per-segment limit from 160 to 70/67 characters — the ~167-character apology billed as THREE segments; the reworded ASCII version says the same thing in ~132 characters and ONE segment (smsSegInfo in the composer confirms it live). And the two compose action chips now render BEFORE the Open/Unread/Done/All filter chips: the filter bar scrolls horizontally on phones, so appending the actions last could park \u260E Missed call off-screen at 360-412px — the exact discoverability problem the blue styling was added to solve. Plus v0.93 — the compose chips look like actions, and missed calls get a one-tap template. The \uFF0B New text chip was styled as just another filter chip and got missed in the field; compose chips now carry .fchip.act — solid --blue with white text, the same action color as Send — so they read as buttons, not filters. A second chip, \u260E Missed call, opens the same guarded free composer pre-filled with the missed-call apology template (sorry-we-missed-you wording pointing at CONFIG.COMPANY_PHONE, the 818 clients actually dialed — the caller-ID mismatch this whole feature exists to soften), queued as type 'missed-call' so reports can tell apologies from ordinary manual sends. openManualText(body, type) is generalized under the hood; the chip click handlers wrap it in arrow functions so a click event can never be mistaken for a template body. Everything else — the fail-closed staff-directory gate, literal-text queueing, identity stamp — is unchanged from v0.92 and applies to both chips. Plus v0.92 — review fixes on v0.91 before its first deploy (v0.91 never shipped). The manual staff-number guard now FAILS CLOSED: staffNameForPhone() reads state.teamPhones, which is {} until a Supabase-bound directory read or an identity-bound cache hydration, so on a device that never did the Team Chat opt-in a manual send to a teammate's handset would have sailed through the v0.91 check. teamPhonesReady() — non-empty map AND teamPhonesFor equal to the signed-in Google email — now gates manual sends at the send boundary; until the roster is proven loaded and bound to this identity, free compose refuses with instructions rather than guessing. Reply/quote/renewal paths keep their v0.83 behavior; the umbrella fix remains server-side rejection in the SMS Outbox consumer, tracked as the next Apps Script work. Second, outbound queueing gets the same literal-text protection the inbound poller got: SMS Outbox is operational data read by the Twilio automation, and valueInputOption=USER_ENTERED lets Sheets parse a body of '=1+1' as a formula or coerce a '+1...' destination to a number — sheetText_() apostrophe-guards to, name and body (guarding '=', '+', '-', '@', with the empty-string charAt/indexOf lesson from InboundSms.gs baked in), while the timestamp column keeps USER_ENTERED parsing that downstream consumers were built against. Third, markThreadRead() is no longer fire-and-forget: a failed batchUpdate rolls the local read flags back to unread and says so, instead of showing messages as read that the sheet still has unread. Plus v0.91 — the Texts tab gets free compose and threads open at the newest message. openThread() rendered (and scrolled) #tBody while #threadWrap was still display:none, so the scroll was a no-op and every thread opened at the OLDEST bubble — after a send, with the modal already visible, the very same line worked, which is why sending looked fine while opening did not; the scroll now runs a frame after the wrap turns visible, landing on the first unread bubble when one exists (inbound bubbles carry an .unread class for exactly this) and the newest message otherwise. A ＋ New text chip on the Texts filter bar opens the existing full composer with an empty, editable To — the plumbing was already there for quote/renewal flows; what is new is the entry point and the guard: smsCtx.manual makes the staff-handset check apply at the send boundary even with NO customer name attached, because the v0.83 teammate exemption is for reply threads and must not leak into free compose — a manual send to a staff number is refused by name with its own wording, since 'fix the Customers row' is advice for a different mistake. Manual sends queue with type 'manual' through the same SMS Outbox append and identity stamp. The Texts empty-state now mentions the button and says client replies arrive within about a minute (the InboundSms.gs poller), not five. Plus v0.90 — the deep link survives sign-in, and the sign-in gate says what it is doing. The Google Sheets access token is memory-only BY DESIGN and stays that way: it carries the spreadsheets scope (every sheet the user can reach) and gmail.send, so it must never sit in storage -- a v0.89 build that persisted it was rejected in review and never deployed; the lasting fix is a Sheets relay behind the Supabase JWT, which is the next piece of work. What changes here: the gate shows "Reconnecting as <email>" while the silent attempt runs and a plain explanation when it fails, and the Sign in button passes the account hint it was omitting. silentToken() is single-flight with per-attempt bookkeeping, so an overlapping api() 401 retry shares the one attempt and a stale 8 s timeout can only clear itself (before, an overlap could strand the api() caller forever); a click during a pending attempt supersedes it so a blocked popup produces a visible error instead of nothing; a click before GIS has loaded says so instead of throwing; a token that arrives while the app is already showing is kept without re-running onSignedIn(). The deep-link poller no longer dies 120 s after parse: it runs until the link resolves (30 min hard cap), the gate shows "After you sign in, this link will open (213) 820-6568", and the link is not burnt by a mid-session re-gate. Team Chat and Properties share ONE Supabase client (window.__sb). ?debug=1 (or localStorage acefire_debug=1) logs breadcrumbs at silentToken, the api() 401 branch, Supabase session transitions, every tryDeepLink early return and poller teardown -- values only, never a token. The in-drawer Team Chat sign-in is a once-per-device opt-in for chat, not a second gate; its wording now says so. Plus v0.88 — the ?phone= deep link (the on-call SMS from Retell/n8n) now resolves only after loadAll() has finished, never against the localStorage snapshot or the half-populated state that exists between the first batchGet and the Roles read: state.freshLoads / state.loadErrors are session-only counters loadAllRun() bumps on success / failure, and tryDeepLink() waits on them. The Texts-thread fallback for an SMS-only number is gated by the same visibleTabs() predicate that hides the Texts tab, and additionally by state.rolesResolved, so a Field account (or an unresolved role) can never be shown a customer conversation through a link; it gets a plain no-record message instead. A staff handset supplied as the caller is never treated as a customer: the deep link gives the team-phone map a bounded 3 s grace to arrive on a first sign-in (TC.phonesSettled marks the directory read as finished, session or not), then names the teammate for Field users or opens their Team thread for the office. If the fresh load fails, cached rows are still searched, but the no-match message says the data did not load rather than pretending there is no record. Badge bumped past the unbadged v0.86/v0.87 deep-link work. Plus v0.85 — the empty-directory rule moves from loadTeamPhones() to adoptTeamPhones_(), which is where the replacement actually happens. v0.84 checked it at response time, and in the Supabase-first race that check runs before hydrateCache(), so state.teamPhones is still {} and a zero-row read sees nothing to protect; {} is truthy, so it parked as pendingTeamPhones and then overwrote the good cached map that hydration restored moments later -- re-arming the guarded call in precisely the ordering the pending mechanism was added to handle. Enforced at the adoption boundary, the rule holds whichever of cache, Google identity and Supabase identity lands first, and a zero-row result is now discarded outright so it cannot ambush a later bind. A non-empty read still replaces wholesale, so a removed teammate stops being named. Plus v0.84 — three fixes from review of v0.83. The pending staff directory is now adopted AFTER hydrateCache(), not before: adoptTeamPhones_() calls saveCache(), and before hydration state.lastLoad is 0, so the v0.83 ordering wrote a ts:0 cache over the good one and hydrateCache() then deleted it as stale -- destroying the instant-paint cache in the very race v0.83 added the bind to fix. adoptTeamPhones_() also now declines to persist until a real load has happened. Second, a successful ZERO-row directory read no longer replaces a known-good map: the view returns [] both for an empty roster and for an is_team_member() miss, so accepting it would blank the map and re-arm the guarded call -- the same reasoning that keeps the map through sign-out. A non-empty result still replaces wholesale, so a removed teammate does stop being named. Third, the drawer resolves dPhone before the Call block, so a blank quote phone with a good Customers number now offers Call as well as Text. Plus v0.83 — closes five gaps found in review of v0.82. The v0.82 guard checked the number a dialog was OPENED with, but #cTo and #sTo are editable, so placeCall() and the #sSend handler now re-check the field contents at the actual send boundary. Quote cards no longer pre-strip a staff number to '' before openCaller/openTexter -- that left a blank recipient and destroyed the named refusal -- they pass the raw number and let the guard explain whose it is. Call and Text visibility now agree: both appear whenever a number exists and both refuse by name, because a staff number in a quote row is bad data that should be surfaced, not hidden. Drawer Quote Text passes its already-resolved dPhone instead of re-reading the quote row and discarding a legitimate Customers fallback, and drawer Call does the same. The cached directory is adopted only once the Supabase and Google emails are both known and equal, with a pending hand-off from onSignedIn() to close the startup race; an already-cached map stays in force meanwhile so the guard is never disarmed. Plus v0.82 — the staff-handset map is now a customer-contact safety guard, not only a Texts label. Review of v0.81 was right: naming Ernesto's thread fixed the caption but left the cause, a Customers row for Judy Mickens carrying his handset. Renewals took the Customers phone first, quote cards trusted column D, and the drawer took quote-phone-or-Customers-phone, none checking the roster, so a renewal addressed to Judy could dial or text Ernesto. customerPhone() now gates every customer destination and returns '' meaning KEEP LOOKING, so a customer with a bad directory row is still reached on the real number from a quote row rather than losing their buttons. openCaller/openTexter refuse as a last line of defence when a customer name is present, naming the teammate so the bad row can be found; the free-dial pad passes no name and still works. The cached map is bound to the Google account that fetched it, and is deliberately NOT cleared on Supabase sign-out -- an empty map re-arms the exact call this guard prevents. Plus v0.81 — teammates are named in the Texts tab. The call-notification system texts a staff handset before transferring a caller, so those threads were sitting in the list as bare phone numbers — and worse, one of them (Ernesto's 818 571-7045) was being labelled with a client name a stale Customers row happened to carry. A new team-gated Supabase view, public.team_phone_directory, projects ONLY display_name + a 10-digit key out of voice_staff (which stays deny-all to the browser: RLS on, zero policies), so the dashboard can name a handset without ever seeing an email, a voice flag or a raw E.164 string. Threads on a staff handset now show the teammate's name, a violet “Team” badge and a violet left rail in the list and in the thread header; any customer-directory match on a staff number is discarded as the mis-match it is, which also keeps contact preferences and email threading — both customer-scoped — from firing on a teammate. The map is cached like state.roles, so labels are correct on first paint and a failed read keeps the last good map rather than silently reverting everyone to digits; with no Supabase session at all the tab behaves exactly as v0.80 did. The thread's ✎ Name button hides on team threads, since a roster name always wins and the button would otherwise be a no-op. Plus v0.73 — Handoff is the home screen: the Handoff tab moves to the FIRST position in the tab bar and is the default active tab on load, so opening the dashboard lands on the latest shift handoff. Field accounts never see the tab, and the existing applyRoleUI guard (visibleTabs fallback) already re-homes them to Tracker — no new gating code. Sheet tabs, data loading, and every other behavior unchanged from v0.72. Plus v0.72 — Handoff tab: shift handoffs move from email into the dashboard. A new Handoff tab (Admin + Back office; hidden from Field by the existing visibleTabs filter) renders rows of the 'Handoff Feed' sheet written by the ACE Shift Handoff service v1.9 — headline + read-time line, Needs attention / New customer conversations / Updates / Waiting on customer / FYI sections, numbered next actions, and Open items going stale — with a picker over the last 30 boundaries and a Refresh that re-reads only the feed tab. Q#/J# chips open the matching record drawer when that row is loaded (comma-insensitive key match via quoteNum); the global search box filters the rendered thread cards. The feed is an optional tab: missing tab, empty tab, or an unparsable payload renders a friendly empty state, never an error, and the tab lazy-loads on first open so the core app pays nothing. Plus v0.71 — review fixes on the outcome stamping before its first deploy (v0.70 never shipped, so no unmarked stamps exist in any sheet): stamps now carry an explicit provenance marker — the cell value is “Stopped — <answer>” — and ONLY marked cells are ever rewritten or cleared, so a human-typed value that happens to equal the outcome text can never be erased; Save treats generated stamps as compare-and-set writes — commitEdits rereads the live K:M row after resolving the target and drops any stamp whose live cell now holds a real unmarked value (the outreach automation may have written a date since the page loaded), keeping the newer sheet value, reconciling the cache and the activity-log old value to it, and telling the user what was kept in the save toast — human-typed edits keep the app's normal last-write-wins behavior, only generated stamps are guarded; and fuTag renders a marked stamp as an honest gray “stopped” badge (title shows the outcome) instead of “Emailed/Texted/Called <outcome>”, which read as completed outreach that never happened. Plus v0.70 — closing a quote stands the outreach automation down: picking an outcome now stamps the same answer (plain text, no colour dot) into whichever of the Email / Text / Call columns (K/L/M) are still blank, because the Apps Script outreach automation only acts on BLANK cells — a filled cell is the off switch. Cells already holding a date or a typed note are never touched; changing the answer rewrites only cells still holding the previous stamp, and clearing the outcome (reopening the quote) blanks those same cells, re-arming the automation. Stamps are ordinary pending edits — Revert drops them, Save writes outcome + stamps in one batchUpdate, and the activity log records every column with undo data. Recolouring an answer never rewrites the contact columns (the stamp carries no dot on purpose). Plus v0.69 — Properties list fits the phone + current-work filters: the list grid track is minmax(0,1fr) with min-width:0 cards (the v0.68 min-content lesson one level up \u2014 the longest nowrap client name was setting the page width, which is why the list screen rendered zoomed out), the filter strip hides its scrollbar track on phones, and two new chips \u2014 \u201cCurrent jobs\u201d and \u201cCurrent quotes\u201d \u2014 filter to properties with live work, counted and matched through the same predicate-gated activeIdx the cards use (both fall to 0/empty pre-load and for Field accounts). Plus v0.68 — phone-overflow fix from field screenshots: the detail's single-column grid now uses minmax(0,1fr) (a bare 1fr track can't shrink below content min-content, so long nowrap lines in Active-work rows stretched the column past the card edge and widened every sibling's wrap width), columns get min-width:0, and record keys display normalized (\u201c#1,122\u201d \u2192 \u201c#1122\u201d) in Active-work rows and the Needs-a-property queue while UIDs stay untouched. Plus v0.67 — mobile fixes from field screenshots: linked record references in the property detail are now tappable chips \u2014 each reference that resolves to a loaded row (closed and expired quotes still live in the Quotes tab, paid jobs in Tracker) opens that record's drawer over the property, muted when no longer active, and only references with no loaded row remain flat text marked historical (rowForRef prefers the tab matching the link's source_type); and the \u201cNeeds a property\u201d queue wraps on \u2264640px \u2014 badge, number and Open-record button on the top line, full-width title below \u2014 instead of squeezing titles to a word per line. Plus v0.66 — review fixes on Active work: a shared isLiveRecord() predicate (mirroring the app's own Quotes \u201cActive\u201d filter and Tracker paid/cancelled markers) now decides what counts, so closed and expired quotes and paid or cancelled jobs are excluded from both the detail section and the \u201cN active\u201d chip; and the detail rows are genuinely two lines \u2014 customer and job brief are block-level, so each truncates with its own ellipsis. Plus v0.65 — active work visible from the property: the detail gains an \u201cActive work\u201d section with one tappable row per live quote and tracker job linked to the property (#key, customer, job brief; tapping opens the record's drawer OVER the property, so Back returns to it \u2014 the nested-safe v0.60 pattern), and list cards show a green \u201cN active\u201d chip when a property has live work. Built on a memoised activeIdx() over the active tabs via the same gated propForRecord path as the system chips; historical references stay text since their rows no longer exist to open. Plus v0.64 — comment accuracy only (no behavior change): the two inline comments flagged in review now describe current behavior — the card pick comes from P.custLatest (not CU[0]/dedupe), and the \u201cCustomer on file\u201d label applies to a SELECTED undated row, of which there are currently zero. Plus v0.63 — comment accuracy only (no behavior change from v0.62): the labelling claim now states what the UI does per CARD rather than per relationship. Plus v0.62 — the latest-customer claim is now backed by data: valid_from was backfilled on 551 of 562 frozen customer relationships from the newest linked Wix quote per customer (evidence table wix_quote_customers, checksum-verified against the export), the query orders valid_from DESC nulls-last with customer_name ASC as a deterministic tiebreak, the card picks the RAW first row (newest spelling, never dedupe's older variant), and a selected customer without a date is labelled \u201cCustomer on file\u201d instead of \u201cLatest customer\u201d (after the backfill, zero cards are actually affected \u2014 all 11 undated rows are non-selected variants; the label is the honest fallback). Plus v0.61 — the property card's top-right slot now shows the LATEST client name (mechanics superseded in v0.62: the pick is P.custLatest from the raw server-ordered rows, not dedupe output) instead of the freeze grade chips, which were provenance rather than action \u2014 they remain in the detail view next to Address check, and the one actionable grade, \u201cneeds review\u201d, still shows its chip on the list. Plus v0.60 — nested-transition fix from review: tapping a record in Change History while a property detail is open underneath no longer switches main tabs (the tab switch fired leaveDetail's history.back() between beginReplace and the drawer's open, recreating the queued-traversal race); the drawer now opens over the property — stack [propsel, drawer] — so Back closes the drawer and returns to the property naturally. All other paths unchanged. Plus v0.59 — race-free surface transitions: history.back() is a QUEUED async traversal, so the close-then-push pattern in drawer\u2192property, unread-popover\u2192drawer and change-history\u2192drawer could let the queued traversal pop the freshly pushed entry and desync the stack (the next Back would leave the app). BackNav.beginReplace() now closes the outgoing surface without queuing anything and the incoming open() reuses the entry via synchronous history.replaceState() at the same depth \u2014 nothing queued, nothing to race. Call sites guard on the target surface not already being open. The navigation harness models Back asynchronously (queued traversals + flush) as review required. Plus v0.58 — back-navigation stack fixes from review: one centralized leaveDetail() owns every exit from the property detail (property Back button, filter chips, and all main-tab navigation via a renderContent hook), clearing the selection AND consuming the propsel history entry so nothing stale survives a tab switch; the popstate closer is defensive (no-ops when nothing is selected, re-renders only when Properties is active); and propOpen() invoked from an open record drawer closes the drawer first, so the history stack matches the screen and one Back press does what it looks like it should. Plus v0.57 — job briefs and a working back button: Tracker rows show a compact 2-3 word chip of what the job is (system + kind, e.g. \u201cSprinkler annual\u201d, \u201cAlarm repair\u201d) derived from the title; and BackNav gives every overlay (record drawer, email/text composers, thread, change history, unread popover) and the property detail one history entry, so the hardware/browser back button closes the topmost open surface instead of leaving the page \u2014 leaving was what read as \u201cback logs me out\u201d, since the memory-only Sheets token forces the sign-in gate on return. Surfaces closed by their own X consume their entry; with nothing open, back exits normally. Plus v0.56 — comment hygiene only: the historical v0.54 portion of this comment now scopes address checks to teammates with Properties access; no behavior changes from v0.55. Plus v0.55 — review fixes on the address-check flow: the section renders ONLY when the property_reviews dataset actually loaded (P.reviewsOk), so a failed optional query hides the buttons instead of inviting a doomed submit; wording corrected — checks are scoped to any signed-in teammate with Properties access (Field accounts never see the layer); and the reviewer receives the RLS/grant evidence in the bundle: SELECT + INSERT to authenticated only, INSERT pinned server-side to the JWT email, no UPDATE/DELETE policies or grants, anon fully revoked. Plus v0.54 — phone-friendly property cards (the row wraps on \u2264640px: id + alert + chip on the top line, full-width wrapping title below, no more mid-address ellipsis) and teammate address checks: every property detail has an Address check section where any signed-in teammate with Properties access can Confirm the grouping or Flag a problem with a note; verdicts land in the insert-only property_reviews table (reviewer pinned to the JWT email, no edits or deletes) and are folded into the frozen grades periodically through the controlled freeze workflow. Loaded as the optional eighth dataset with the same failure isolation as the chip table. Plus v0.53 — final containment edge: the popover's height cap is the actual nonnegative space on the chosen side with no imposed minimum (the old 120px floor could push it past the viewport bottom in very short viewports); in a tiny viewport the list simply gets short and scrolls. Plus v0.52 — popover review fixes: the unread list is now vertically contained (it fits below the pill only when there's room, capping its height to the space that exists, and flips above the pill with the same cap otherwise — it never extends past the viewport), and archived rows are plain containers holding the Mark-read button, so no button nests inside another. Plus v0.51 — the team-message pill works: it now has its own styling scaled to the dark attention bar (it borrowed the stats-grid look before), and clicking it opens an unread list where every row does something — threads on active records open their drawer, threads on archived records are labelled "(archived)" with a Mark-read button (the old handler silently did nothing for these, which is why the pill felt dead), plus Mark all read. The popover closes on outside click, Escape, or scroll. Plus v0.50 — confidence chips in plain language: the freeze grades (high / probable / ambiguous / resolved_split / multi_address_unsplit) now render as "address verified", "address probable", "needs review", "split property" and "multi-building", each with a title-attribute explanation; colors and stored values are unchanged. Plus v0.49 — failure isolation for the chip table: the six core property datasets stay load-fatal, but an error from the optional property_systems query (missing table, late migration, RLS misconfiguration) now only logs a warning and leaves the persistent set empty — the layer comes up and live workbook-derived chips keep working, exactly as v0.47 did. Plus v0.48 — persistent system chips: a precomputed property_systems table in Supabase (built server-side from linked quote/tracker titles PLUS Ember appointment system data, additive across refreshes) is loaded as the seventh property dataset and unioned with the live in-browser derivation — so chips no longer depend on the evidence rows still existing in the workbook. Coverage jumps from the handful of properties whose titles happen to be loaded to every property with classified history (137 today; the pre-mirror historical titles are a pending one-time seed backfill). Plus v0.47 — role resolution now requires a FRESH Roles response: cache hydration shapes the UI but never authorizes the property layer (a demotion since the last visit takes effect before any data moves), and a failed Roles read no longer resolves — only a successful response, or the tab's confirmed absence (Google 400 "Unable to parse range", the legacy open-roster case), sets rolesResolved. Network, auth and quota failures keep the layer closed. Plus v0.46 — review fixes on the property layer: the layer now fails CLOSED until the Roles roster has actually been read (state.rolesResolved), so a saved Supabase session can no longer pull the six property datasets before a Field role is established — every exported accessor is gated and the load starts only on the roster-resolved signal (server-side RLS remains tracked as role-enforcement Phase 2). System chips now read the archives too — Archive (paid jobs) and Quotes Archive (expired quotes) — because 290 properties have system evidence only in historical titles; and the classifier catches "Central Station" (Alarm), "Back Flow", hyphenated Fire-Pump/Stand-pipe, while "double check" only counts with a device word after it. Plus v0.45 — system types on Properties: each property shows chips for the systems on site (Sprinkler / Alarm / Backflow / Hydrant / Fire pump / Standpipe / Extinguisher), derived read-only from the titles of its linked quote and tracker records, in the list, in the detail view, and in property search (typing "backflow" filters the list). Nothing is written to the frozen layer; a property whose titles name no system shows no chips. Plus v0.44 — safe-area follow-ups from review: the sticky-tab watcher is guarded while #app is hidden and refreshed the moment sign-in reveals it, the toast subtracts the left/right insets from its width, and the loading bar sits below the notch instead of top:0. Plus v0.43 — complete iOS safe-area coverage: the sticky tab bar pins below the status bar (a painted backdrop strip while stuck keeps page content from scrolling through the notch band), and every fixed surface — record drawer, change-history panel, full-screen email/SMS/thread dialogs — insets for the notch, rounded corners and home indicator, including the ≥900px overrides that previously stripped those insets (the desktop .d-foot override was dropping the home-indicator padding). Plus v0.42 safe-area page containers and v0.41 installable web app: PNG icons at 192/512 (plus maskable), manifest generated at runtime with ABSOLUTE start_url/scope/id, iOS safe-area insets, no orientation lock. Earlier — tab icon and installable home-screen app (embedded, still one file) — "Unlinked" queue on Properties: records with no property are listed with a suggested match, so linking an existing site or spotting a genuinely new one is a glance rather than an audit. Plus v0.37 — Tracker quote numbers arrive comma-formatted ("1,242"), so property matching now strips separators: Tracker chips go from 69 to 145 of 148 rows. Plus v0.36 Properties wide-screen layout (list becomes a responsive grid, detail splits into two columns on a wide monitor) on top of v0.35 phase 2: every quote/tracker row that maps to a frozen property shows its P-number, and tapping it opens that property. The drawer shows the property and address for the open record. Chips are hidden from Field accounts, which cannot open Properties. Read-only: the frozen layer (P-0001…P-0501) is never written from here. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -339,7 +339,7 @@ a.fu{text-decoration:none; display:inline-flex; align-items:center; gap:4px}
 }
 .skel i:nth-child(1){width:45%} .skel i:nth-child(2){width:70%} .skel i:nth-child(3){width:30%}
 @keyframes shim{to{background-position:-200% 0}}
-@media (prefers-reduced-motion: reduce){ .skel i,.loading-bar i,#drawer{animation:none; transition:none} }
+@media (prefers-reduced-motion: reduce){ .skel i,.loading-bar i,#drawer,#renPanel,#renOverlay{animation:none; transition:none} }
 
 /* ============ Drawer ============ */
 #overlay{
@@ -354,6 +354,26 @@ a.fu{text-decoration:none; display:inline-flex; align-items:center; gap:4px}
   transform:translateX(105%); transition:transform .22s ease;
 }
 #drawer.on{transform:translateX(0)}
+/* v1.05 — renewal detail panel. Same shell as the record drawer, but one layer BELOW the
+   drawer overlay (60) and the call dialog (60): a quote opened from the panel, and the
+   Call / Text / Email dialogs, all sit on top of it. */
+#renOverlay{
+  position:fixed; inset:0; background:rgba(20,22,26,.45); z-index:56;
+  opacity:0; pointer-events:none; transition:opacity .2s;
+}
+#renOverlay.on{opacity:1; pointer-events:auto}
+#renPanel{
+  position:fixed; top:0; right:0; bottom:0; width:var(--drawer-w); max-width:100vw;
+  background:var(--card); z-index:58; display:flex; flex-direction:column;
+  box-shadow:-12px 0 40px rgba(0,0,0,.18);
+  transform:translateX(105%); transition:transform .22s ease;
+}
+#renPanel.on{transform:translateX(0)}
+body.ren-open{overflow:hidden}
+#rnTitle{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ren-badges{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:14px}
+.ren-acts{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:10px}
+.ren-note{color:var(--muted); font-size:12.5px; margin-top:8px; line-height:1.45}
 .d-head{
   display:flex; align-items:center; gap:8px;
   padding:calc(12px + var(--sa-t)) calc(14px + var(--sa-r)) 12px 14px;
@@ -892,6 +912,20 @@ a.fu{text-decoration:none; display:inline-flex; align-items:center; gap:4px}
   </div>
 </aside>
 
+<!-- v1.05 — renewal detail panel -->
+<div id="renOverlay"></div>
+<aside id="renPanel" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Renewal details">
+  <div class="d-head">
+    <div class="d-nav">
+      <button class="icon-btn" id="rnPrev" aria-label="Previous renewal">‹</button>
+      <button class="icon-btn" id="rnNext" aria-label="Next renewal">›</button>
+    </div>
+    <div class="d-title"><div class="q" id="rnTitle"></div><div class="n" id="rnSub"></div></div>
+    <button class="icon-btn" id="rnClose" aria-label="Close panel">✕</button>
+  </div>
+  <div class="d-body" id="rnBody"></div>
+</aside>
+
 <div id="mailWrap" aria-hidden="true">
   <style>
     .m-f select{width:100%;padding:10px 11px;border:1px solid var(--line2);border-radius:8px;font-size:14px;background:#fff;color:var(--ink)}
@@ -1066,7 +1100,7 @@ const CONFIG = {
   CHAT_UPLOAD_URL: 'https://script.google.com/macros/s/AKfycbx5u0ksVJYyjmd96arg0x0lJ6hQFJmIiOQ6irpJGH4hvSvXINAAJH8SndIlYaX6Dx1t/exec', // ACE Chat File Service (standalone project, runs as support@) — chat uploads, Drive folders, voice notes, AI reports
   VOICE_URL: 'https://script.google.com/macros/s/AKfycbwoG_qWFwuJBUguIwSrG0TkZELKtYrw5NKfwQ3SgnGqNECFBlGxVBP8MSztxTCe8PqnwQ/exec',                        // ACE Voice Service (Voice.gs in "Dashboard and Clean Up Past") — paste its /exec URL to turn Call buttons on; blank hides them entirely
   MATERIALS_FIELD_OK: ['pl.acefirela@gmail.com'],   // v1.02 — Field accounts that still see the Materials button (lower-case). The tracker's own server decides real access.
-  VERSION: '1.04'                       // shown in the header — bump on each deploy so anyone can confirm they're on the latest build
+  VERSION: '1.08'                       // shown in the header — bump on each deploy so anyone can confirm they're on the latest build
 };
 document.querySelectorAll('.ver').forEach(el => el.textContent = 'v' + CONFIG.VERSION);
 
@@ -1744,10 +1778,20 @@ async function loadActivity(){
   if (!CONFIG.ACTIVITY_LOG_SHEET) return;
   try {
     const res = await api(`/values/${encodeURIComponent(`'${CONFIG.ACTIVITY_LOG_SHEET}'!A2:G`)}`);
-    state.activity = (res.values || []).slice(-CONFIG.ACTIVITY_MAX);
-  } catch(e){ state.activity = []; }
+    const all = res.values || [];
+    state.activity = all.slice(-CONFIG.ACTIVITY_MAX);
+    /* v1.05 — renewal outreach is looked up per renewal for a whole cycle (a year
+       or more), so it must not fall out of the ACTIVITY_MAX window: keep every row
+       logged under an Ember renewal key. A failed read keeps the last good set. */
+    state.renLog = all.filter(a => /^E\|/.test(String(a[4] ?? '')));
+  } catch(e){
+    /* v1.07 — a failed read keeps the last good rows. It used to empty
+       state.activity, which blanked sheet-based renewal history and the
+       last-contact badges until the next good read. */
+  }
   state.activityLoaded = true;
   if (state.drawerUid && $('#drawer').classList.contains('on') && !$('#dSearch').value) renderDrawer();
+  if (state.activeTab === 'renewals') renderContent();   // v1.05 — last-contact badges and the open panel's history
 }
 
 /* Live dropdown options + Status list from the sheet's own data validation (Tracker D2:N2). */
@@ -2343,6 +2387,7 @@ function renderContent(){
      Properties tab must also close any open property detail so its Back
      entry doesn't go stale. No-op when nothing is selected. */
   if (state.activeTab !== 'properties' && window.__propLeftTab) window.__propLeftTab();
+  renSync();   // v1.05 — the renewal panel belongs to the Renewals tab: redraw it there, close it anywhere else
   if (state.activeTab === 'renewals'){ renderRenewals(); return; }
   if (state.activeTab === 'texts'){ renderTexts(); return; }
   if (state.activeTab === 'handoff'){ if (window.renderHandoff) window.renderHandoff(); else $('#main').innerHTML = ''; return; }
@@ -3547,21 +3592,60 @@ function catOf(text){
 }
 
 let _ren = { ts:-1, list:[] };
+let _renSel = null, _renList = [];   // v1.05 — renewal open in the detail panel + the list it was opened from
 
 /* v1.04 — Renewals from Ember (Supabase table ember_renewals, nightly VPS job).
    Read with the Team Chat Supabase session; RLS = active team members only.
    No session / empty table / error -> state.emberRen stays null and the sheet
    logic below runs exactly as before. */
 let _emberRenTried = false;
+/* v1.08 — the Ember list belongs to ONE Team Chat (Supabase) account. It used
+   to stay in memory through a sign-out, an account change and every failed
+   read, so the next account (or nobody) kept seeing rows fetched under the
+   first one. Now:
+     - sign-out or another account  -> rows dropped, a read in flight ignored,
+                                       and the list is read again as the new account
+     - signed out                   -> nothing is read and nothing is kept
+     - clean read, zero rows        -> rows dropped (access removed, or the table is empty)
+     - permission / expired sign-in -> rows dropped
+     - network or server failure, same account still signed in
+                                    -> last good rows kept (one bad request must not
+                                       flip the whole tab back to the sheet-based list)
+   Dropping the rows brings the sheet-based Renewals back, exactly as before v1.04. */
+let _emberUid = null, _emberGen = 0, _emberHook = null;
+const renSessUid = s => { const u = s && s.user; return u ? (String(u.id || u.email || '').toLowerCase() || null) : null; };
+function emberRenDrop(){ if (state.emberRen){ state.emberRen = null; _ren.ts = -1; } }
+function emberRenAccount(sess){
+  const uid = renSessUid(sess);
+  if (uid === _emberUid) return;   // same account (token refresh): nothing changes
+  _emberUid = uid;
+  _emberGen++;                     // whatever is in flight was asked as the previous account
+  emberRenDrop();
+  _emberRenTried = false;          // the next Renewals render reads as the new account
+  if (state.activeTab === 'renewals') renderContent();
+}
 async function loadEmberRenewals(){
   _emberRenTried = true;
   const sb = window.__sb;
   if (!sb) return false;
   try {
-    const { data, error } = await sb.from('ember_renewals')
+    if (!_emberHook) _emberHook = (async () => {
+      const cur = await sb.auth.getSession();
+      _emberUid = renSessUid(cur && cur.data && cur.data.session);
+      sb.auth.onAuthStateChange((_e, sess) => emberRenAccount(sess));
+    })();
+    await _emberHook;
+    if (!_emberUid){ emberRenDrop(); return false; }
+    const gen = _emberGen;
+    const { data, error, status } = await sb.from('ember_renewals')
       .select('key,address,city,customer,category,system,scope,cycle_months,last_tested,last_closed,due,next_booked,next_booked_type')
       .eq('active', true).range(0, 2999);
-    if (error || !Array.isArray(data) || !data.length) return false;
+    if (gen !== _emberGen) return false;   // the account changed while this was in flight: not this account's rows
+    if (error){
+      if (status === 401 || status === 403 || /^(42501|PGRST3\d\d)$/.test(String(error.code || ''))) emberRenDrop();
+      return false;
+    }
+    if (!Array.isArray(data) || !data.length){ emberRenDrop(); return false; }
     state.emberRen = data;
     _ren.ts = -1;
     return true;
@@ -3597,15 +3681,28 @@ function computeRenewalsEmber(){
     const nm = normName(name);
     const days = Math.round((due - today) / DAY);
     const addr = [r.address, r.city].filter(Boolean).join(', ');
-    let quote = null;
+    /* v1.07 / v1.08 — the open quote must belong to THIS building. Customer +
+       category alone marked one quote "out" on every building of a customer.
+       window.propQuoteAt() answers 'yes' only on a verified property link or a
+       full street address in the quote title; 'no' drops the quote. Anything
+       it cannot settle is kept apart and shown as "check building" (quoteSure
+       false), never as a plain match. v1.08: there is no single-building
+       shortcut any more: one building in the Ember list does not prove the
+       customer has only one building. */
+    let quote = null, maybe = null;
     quotes.forEach(q => {
       if (normName(q.cells[1]) !== nm) return;
       if (catOf(q.cells[4] || '') !== cat) return;
       if (outcomeOf(q)) return;
       const dn = daysNum(q);
       if (dn !== null && dn < 0) return;
-      if (!quote || quoteNum(q.key) > quoteNum(quote.key)) quote = q;
+      const at = typeof window.propQuoteAt === 'function' ? window.propQuoteAt(q.key, q.cells[4], r.address) : 'unknown';
+      if (at === 'no') return;
+      if (at === 'yes'){ if (!quote || quoteNum(q.key) > quoteNum(quote.key)) quote = q; }
+      else if (!maybe || quoteNum(q.key) > quoteNum(maybe.key)) maybe = q;
     });
+    const quoteSure = !!quote;
+    if (!quote) quote = maybe;
     const rkey = 'E|' + r.key;
     const st = state.renStatus[rkey];
     let dismissed = false, dstatus = '';
@@ -3617,14 +3714,18 @@ function computeRenewalsEmber(){
     const { email, phone } = renContactFor(nm);
     return { name, addr, cat, cyc, last, due, days, src:null, srcKey:'', upcoming: !!r.next_booked,
              booked: ymdDate(r.next_booked), lastClosed: r.last_closed !== false, system: r.system || '',
-             quote, email, phone, rkey, dismissed, dstatus, ember:true };
+             scope: r.scope || '', bookedType: r.next_booked_type || '', logKey: rkey,   // v1.05
+             quote, quoteSure, email, phone, rkey, dismissed, dstatus, ember:true };
   }).filter(Boolean).sort((a, b) => a.due - b.due);
 }
 function computeRenewals(){
-  if (_ren.ts === state.lastLoad) return _ren.list;
+  /* v1.07 — quote-to-building matching reads the property layer, so the cached
+     list is also stale when that layer arrives or is reloaded for another account */
+  const pst = typeof window.__propStamp === 'function' ? window.__propStamp() : 0;
+  if (_ren.ts === state.lastLoad && _ren.pst === pst) return _ren.list;
   if (state.emberRen && state.emberRen.length){   // v1.04 — Ember is the source when available
     const elist = computeRenewalsEmber();
-    _ren = { ts: state.lastLoad, list: elist };
+    _ren = { ts: state.lastLoad, pst, list: elist };
     return elist;
   }
   const today = startOfDay(new Date());
@@ -3711,7 +3812,7 @@ function computeRenewals(){
     return { name, cat, cyc, last, due, days, src, srcKey, upcoming, quote, email, phone, rkey, dismissed, dstatus };
   }).sort((a, b) => a.due - b.due);
 
-  _ren = { ts: state.lastLoad, list };
+  _ren = { ts: state.lastLoad, pst, list };
   return list;
 }
 
@@ -3732,7 +3833,7 @@ function renderRenewals(){
   const fn = buckets[state.renBucket] || buckets.d30;
   let items = computeRenewals().filter(fn);
   const q = srchQ(state.search);
-  if (q) items = items.filter(x => srchHit(x.name + ' ' + (x.addr || '') + ' ' + x.cat + ' ' + x.cyc.label + ' ' + x.srcKey, q));
+  if (q) items = items.filter(x => srchHit(x.name + ' ' + (x.addr || '') + ' ' + x.cat + ' ' + (x.system || '') + ' ' + x.cyc.label + ' ' + x.srcKey, q));
 
   const list = document.createElement('div');
   list.className = 'list';
@@ -3743,68 +3844,399 @@ function renderRenewals(){
     main.appendChild(list);
     return;
   }
+  const logIdx = renLogIndex();   // v1.05 — outreach logged per renewal
   items.forEach(x => {
     const row = document.createElement('div');
     row.setAttribute('role', 'button');
     row.tabIndex = 0;
-    row.className = 'row' + (x.dismissed ? ' u-closed' : x.days < 0 ? ' u-exp' : x.days <= 30 ? ' u-soon' : '');
-    const dueBadge = x.dismissed
-      ? `<span class="badge b-gray">was due ${fmtMD(x.due)}</span>`
-      : x.days < 0
-      ? `<span class="badge b-red">${Math.abs(x.days)}d overdue</span>`
-      : x.days <= 30
-        ? `<span class="badge b-amber">due in ${x.days}d</span>`
-        : `<span class="badge ${x.days <= 90 ? 'b-blue' : 'b-gray'}">due ${fmtMD(x.due)}</span>`;
+    row.className = 'row' + (x.dismissed ? ' u-closed' : x.days < 0 ? ' u-exp' : x.days <= 30 ? ' u-soon' : '') +
+      (_renSel && _renSel === x.rkey ? ' sel' : '');
     row.setAttribute('aria-label', `${x.name}${x.addr ? ', ' + x.addr : ''} — ${x.cyc.label} ${x.cat} due ${fmtFull(x.due)}`);
-    const metaActions = x.dismissed
-      ? `<span class="badge b-gray">✕ ${esc(x.dstatus)}</span><button type="button" class="fu" data-act="restore" title="Bring this renewal back into the active lists">↩ Restore</button>`
-      : (prefNoContact(x.name) ? '' : '<button type="button" class="fu draft" data-act="draft">✉ Draft outreach</button>') +
-
-        (x.phone && !prefNoText(x.name) ? `<button type="button" class="fu draft" data-act="rentext" title="Draft & send a renewal text">💬 Text</button>` : '') +
-        (voiceOn() && x.phone && !prefNoContact(x.name) ? `<button type="button" class="fu draft" data-act="rencall" title="Call from the ACE line \u2014 your phone rings first">📞 Call</button>` : '') +
-        (x.quote ? `<span class="badge b-blue">Quote #${esc(x.quote.key)} out</span>` : '') +
-        (x.upcoming ? `<span class="badge b-green">Already scheduled${x.booked ? ' ' + fmtMD(x.booked) : ''}</span>` : '') +
-        `<span class="ren-dm"><button type="button" class="fu" data-act="dismiss" title="Mark as declined or lost — removes it from the counts">✕ Dismiss</button></span>`;
     row.innerHTML = `
       <div class="r-main">
         <div class="r-top">
           <span class="r-nm">${esc(x.name)}</span>
           <span class="badge b-gray">${esc(x.cyc.label)}</span>
-          <span class="r-side">${dueBadge}</span>
+          <span class="r-side">${renDueBadgeHtml(x)}</span>
         </div>
         <div class="r-ttl">${x.ember
           ? `${esc(x.addr)} · ${esc(x.cat)} — last tested ${fmtFull(x.last)}${x.lastClosed ? '' : ' (that visit was never closed in Ember — check it)'}`
           : `${esc(x.cat)} — last serviced ${fmtFull(x.last)} · job #${esc(x.srcKey)}${x.src ? '' : ' (archived)'}`}</div>
         <div class="r-meta">
-          ${prefBadge(x.name)}${metaActions}
+          ${prefBadge(x.name)}${x.dismissed ? '' : renTouchBadgeHtml(logIdx.get(renLogKey(x)) || [], x)}${renActionsHtml(x)}
         </div>
       </div>
       <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>`;
-    if (x.src){
-      row.addEventListener('click', () => openDrawer(x.src.uid));
-      row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openDrawer(x.src.uid); } });
-    } else {
-      row.removeAttribute('role');
-      row.removeAttribute('tabindex');
-      row.style.cursor = 'default';
-      const ch = row.querySelector('.chev');
-      if (ch) ch.remove();
-    }
-    row.querySelectorAll('[data-act]').forEach(el => {
-      el.addEventListener('click', e => {
-        e.stopPropagation();
-        if (el.dataset.act === 'draft') draftOutreach(x, el);
-        if (el.dataset.act === 'rencall') openCaller({ phone:x.phone, name:x.name, srcKey:x.srcKey });
-        if (el.dataset.act === 'rentext') openTexter({ phone:x.phone, name:x.name, srcKey:x.srcKey }, smsRenewalTemplate(x), 'renewal');
-        if (el.dataset.act === 'dismiss') renDismissMenu(row, x);
-        if (el.dataset.act === 'restore') saveRenewalStatus(x, '');
-      });
-      el.addEventListener('keydown', e => e.stopPropagation());
-    });
+    /* v1.05 — every renewal opens its detail panel. (Before, only a row backed by a
+       live Tracker job was clickable, so the Ember list — every row since v1.04 —
+       opened nothing.) The job itself is one tap further, inside the panel. */
+    const open = () => openRenPanel(x, items);
+    row.addEventListener('click', open);
+    row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); } });
+    renWireActs(row, x, row);
     list.appendChild(row);
   });
   main.appendChild(list);
 }
+
+/* =====================================================================
+   v1.05 — renewal detail panel, property link, outreach history
+   ===================================================================== */
+/* The Activity Log key of a renewal. Sheet-based renewals keep using their job
+   number. Ember renewals have none, so until v1.05 their emails, texts, calls
+   and dismissals were logged with a BLANK key and could never be found again;
+   they now log under the key the Renewal Status tab already uses ('E|' + the
+   ember_renewals key). ONLY the Activity Log gets this key. SMS Outbox, Email
+   Log and the Voice service keep receiving srcKey (blank for Ember rows): those
+   columns mean "quote / job number" to the automations that read them. */
+function renLogKey(x){ return String((x && (x.srcKey || x.logKey)) || '').trim(); }
+function renShortAddr(x){ return x && x.addr ? String(x.addr).split(',')[0].trim() : ''; }
+function renLabelOf(x){ return x.cyc.label + ' ' + x.cat + (renShortAddr(x) ? ' at ' + renShortAddr(x) : ''); }
+/* context handed to the Call / Text dialogs — srcKey is unchanged from v1.04 */
+function renCtx(x){
+  return { phone:x.phone, name:x.name, srcKey:x.srcKey, logKey:x.logKey || '', ren:true, renLabel:renLabelOf(x) };
+}
+/* Which Activity Log rows count as renewal activity. A job number is shared
+   with the Tracker job, so the action decides — not the key alone. */
+function renIsLog(a){
+  const act = String(a[2] || '');
+  if (/^(Email|Text) sent \(renewal\)/i.test(act) || /^Renewal outcome/i.test(act)) return true;
+  return /^Call placed/i.test(act) && String(a[3] || '').trim() === 'Renewals';
+}
+function renIsTouch(a){ return !/^Renewal outcome/i.test(String(a[2] || '')); }
+/* key -> its renewal rows, oldest first. state.renLog holds every Ember-keyed
+   row of the sheet; state.activity adds the job-number-keyed rows inside the
+   ACTIVITY_MAX window and anything logged since the last read. Same row seen
+   in both is counted once. */
+function renLogIndex(){
+  const idx = new Map(), seen = new Set();
+  const take = a => {
+    if (!Array.isArray(a)) return;
+    const k = String(a[4] ?? '').trim();
+    if (!k || !renIsLog(a)) return;
+    const sig = JSON.stringify(a.slice(0, 6));
+    if (seen.has(sig)) return;
+    seen.add(sig);
+    if (!idx.has(k)) idx.set(k, []);
+    idx.get(k).push(a);
+  };
+  (state.renLog || []).forEach(take);
+  (state.activity || []).forEach(take);
+  return idx;
+}
+function renKind(a){
+  const act = String(a[2] || '');
+  if (/^Email/i.test(act)) return { icon:'✉', verb:'Emailed', label:'Email' };
+  if (/^Text/i.test(act))  return { icon:'💬', verb:'Texted', label:'Text' };
+  if (/^Call/i.test(act))  return { icon:'📞', verb:'Called', label:'Call' };
+  return { icon:'✕', verb:'Marked', label:'Outcome' };
+}
+function renWho(a){
+  const m = /— by ([^—]+)/.exec(String(a[5] || ''));
+  if (m && m[1].trim()) return m[1].trim();
+  const em = String(a[1] || '').trim().toLowerCase();
+  let full = '';
+  try { full = RENEWAL_SIGNERS[em] || ''; } catch(e){}   // defined further down the file — never let a label break a render
+  return full ? full.split(' ')[0] : em.split('@')[0];
+}
+/* Latest email / text / call of the CURRENT cycle: a contact made before the
+   last test belongs to the cycle that test closed. An unreadable timestamp is
+   kept — showing a contact that may be old beats hiding one that is not. */
+function renLastTouch(log, x){
+  for (let i = log.length - 1; i >= 0; i--){
+    const a = log[i];
+    if (!renIsTouch(a)) continue;
+    const when = parseDate(a[0]);
+    if (when && x.last && when < x.last) continue;
+    return { a, when };
+  }
+  return null;
+}
+function renTouchBadgeHtml(log, x){
+  const t = renLastTouch(log, x);
+  if (!t) return '';
+  const k = renKind(t.a), who = renWho(t.a);
+  /* a 5-year cycle can carry a contact from an earlier year: say which year */
+  const day = t.when ? ' ' + fmtMD(t.when) + (t.when.getFullYear() !== new Date().getFullYear() ? '/' + String(t.when.getFullYear()).slice(-2) : '') : '';
+  return `<span class="badge b-gray" title="${esc(t.a[5] || '')}">${esc(k.icon + ' ' + k.verb + day + (who ? ' · ' + who : ''))}</span>`;
+}
+/* v1.07 — the "Quote out" badge. quoteSure === false (Ember rows only): same
+   customer and category, but the quote could not be tied to this building. */
+function renQuoteBadgeHtml(x){
+  if (!x.quote) return '';
+  return x.quoteSure === false
+    ? `<span class="badge b-gray" title="Same customer and system, but this quote is not tied to this building yet">Quote #${esc(x.quote.key)} · check building</span>`
+    : `<span class="badge b-blue">Quote #${esc(x.quote.key)} out</span>`;
+}
+function renDueBadgeHtml(x){
+  return x.dismissed
+    ? `<span class="badge b-gray">was due ${fmtMD(x.due)}</span>`
+    : x.days < 0
+    ? `<span class="badge b-red">${Math.abs(x.days)}d overdue</span>`
+    : x.days <= 30
+      ? `<span class="badge b-amber">due in ${x.days}d</span>`
+      : `<span class="badge ${x.days <= 90 ? 'b-blue' : 'b-gray'}">due ${fmtMD(x.due)}</span>`;
+}
+/* the row's buttons and badges — shared with the panel so the two can never disagree.
+   bare = buttons only: the panel already shows the quote / scheduled badges at its top. */
+function renActionsHtml(x, bare){
+  return x.dismissed
+    ? (bare ? '' : `<span class="badge b-gray">✕ ${esc(x.dstatus)}</span>`) + `<button type="button" class="fu" data-act="restore" title="Bring this renewal back into the active lists">↩ Restore</button>`
+    : (prefNoContact(x.name) ? '' : '<button type="button" class="fu draft" data-act="draft">✉ Draft outreach</button>') +
+      (x.phone && !prefNoText(x.name) ? `<button type="button" class="fu draft" data-act="rentext" title="Draft & send a renewal text">💬 Text</button>` : '') +
+      (voiceOn() && x.phone && !prefNoContact(x.name) ? `<button type="button" class="fu draft" data-act="rencall" title="Call from the ACE line — your phone rings first">📞 Call</button>` : '') +
+      (!bare ? renQuoteBadgeHtml(x) : '') +
+      (x.upcoming && !bare ? `<span class="badge b-green">Already scheduled${x.booked ? ' ' + fmtMD(x.booked) : ''}</span>` : '') +
+      `<span class="ren-dm"><button type="button" class="fu" data-act="dismiss" title="Mark as declined or lost — removes it from the counts">✕ Dismiss</button></span>`;
+}
+function renWireActs(scope, x, host){
+  scope.querySelectorAll('[data-act]').forEach(el => {
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      if (el.dataset.act === 'draft') draftOutreach(x, el);
+      if (el.dataset.act === 'rencall') openCaller(renCtx(x));
+      if (el.dataset.act === 'rentext') openTexter(renCtx(x), smsRenewalTemplate(x), 'renewal');
+      if (el.dataset.act === 'dismiss') renDismissMenu(host, x);
+      if (el.dataset.act === 'restore') saveRenewalStatus(x, '');
+    });
+    el.addEventListener('keydown', e => e.stopPropagation());
+  });
+}
+/* a renewal email, text or call was just logged — show it on the row and in the panel */
+function renTouched(){ if (state.activeTab === 'renewals') renderContent(); }
+
+function renFind(rkey){ return rkey ? (computeRenewals().find(o => o.rkey === rkey) || null) : null; }
+function openRenPanel(x, list){
+  _renSel = x.rkey;
+  _renList = (list || []).map(o => o.rkey);
+  if (!_renList.includes(x.rkey)) _renList = [x.rkey];
+  renderRenPanel(true);
+  const p = $('#renPanel');
+  if (!p.classList.contains('on')) BackNav.open('ren', closeRenPanel);
+  p.classList.add('on');
+  $('#renOverlay').classList.add('on');
+  document.body.classList.add('ren-open');
+  p.setAttribute('aria-hidden', 'false');
+  if (state.activeTab === 'renewals') renderRenewals();   // mark the open row
+}
+function closeRenPanel(){
+  const p = $('#renPanel');
+  if (!_renSel && !p.classList.contains('on')) return;   // also the popstate closer: must be a no-op when already closed
+  BackNav.closed('ren');
+  _renSel = null;
+  _renList = [];
+  p.classList.remove('on');
+  $('#renOverlay').classList.remove('on');
+  document.body.classList.remove('ren-open');
+  p.setAttribute('aria-hidden', 'true');
+  $('#rnBody').innerHTML = '';
+  if (state.activeTab === 'renewals') renderRenewals();   // clear the open-row mark
+}
+/* called from renderContent(): every navigation and every data refresh passes through it */
+function renSync(){
+  if (!_renSel) return;
+  if (state.activeTab !== 'renewals'){ closeRenPanel(); return; }
+  renderRenPanel();
+}
+function stepRen(dir){
+  const j = _renList.indexOf(_renSel) + dir;
+  if (!_renSel || j < 0 || j >= _renList.length) return;
+  _renSel = _renList[j];
+  renderRenPanel(true);
+  if (state.activeTab === 'renewals') renderRenewals();
+}
+/* Which property is this renewal's building?
+   · sheet-based renewal: the job's own property link (exact).
+   · Ember renewal: propSuggest() on the street address. That matcher SUGGESTS,
+     it never links, so the panel says how the match was made and flags a
+     non-exact one for a human to confirm. */
+function renPropIds(x){
+  if (!canSeeProperties()) return null;
+  if (!window.__propLoaded || !window.__propLoaded()) return null;   // layer not in memory yet: say nothing rather than "no match"
+  if (x.srcKey && window.propForRecord){
+    const ids = window.propForRecord('tracker', x.srcKey) || [];
+    if (ids.length) return { ids, how:'linked from job #' + x.srcKey, sure:true };
+  }
+  if (x.addr && window.propSuggest){
+    const s = window.propSuggest(x.addr);
+    if (s && s.ids && s.ids.length)
+      return { ids: s.ids, sure: !!s.exact,
+               how: s.exact ? 'matched by street address' : 'close address match — confirm it is the same building' };
+  }
+  return { ids:[], how:'', sure:false };
+}
+function renOpenProp(pid){
+  if (!window.propOpen) return;
+  /* same race-free swap the drawer uses (v0.59): close this panel without
+     queuing a history.back(), and let propOpen() reuse the entry. */
+  BackNav.beginReplace(closeRenPanel);
+  window.propOpen(pid);
+  if (BackNav.pendingReplace){
+    /* propOpen() declined (unknown id, layer gone) or a detail was already on
+       the stack, so nothing reused the entry: settle it the ordinary way. */
+    BackNav.pendingReplace = false;
+    BackNav.ignore++;
+    try { history.back(); } catch(e){ BackNav.ignore--; }
+  }
+}
+function renderRenPanel(resetScroll){
+  const body = $('#rnBody');
+  const keep = resetScroll ? 0 : body.scrollTop;
+  const x = renFind(_renSel);
+  const i = _renList.indexOf(_renSel);
+  $('#rnPrev').disabled = i <= 0;
+  $('#rnNext').disabled = i < 0 || i >= _renList.length - 1;
+  if (!x){
+    $('#rnTitle').textContent = 'Renewal';
+    $('#rnSub').textContent = '';
+    body.innerHTML = '<div class="empty">This renewal is no longer in the list — it was probably tested, or changed in Ember, since the list was drawn. Close this panel and pick another.</div>';
+    return;
+  }
+  $('#rnTitle').textContent = x.name;
+  $('#rnSub').textContent = x.cyc.label + ' ' + x.cat + (i >= 0 && _renList.length > 1 ? ' · ' + (i + 1) + ' of ' + _renList.length : '');
+  body.innerHTML = '';
+  const log = renLogIndex().get(renLogKey(x)) || [];
+  const kv = (k, vHtml) => vHtml ? `<span class="k">${esc(k)}</span><span class="v">${vHtml}</span>` : '';
+  const sec = (title, html) => {
+    const d = document.createElement('div');
+    d.className = 'd-sec';
+    d.innerHTML = `<h3>${esc(title)}</h3>${html}`;
+    body.appendChild(d);
+    return d;
+  };
+
+  /* ---- status at a glance ---- */
+  const top = document.createElement('div');
+  top.className = 'ren-badges';
+  top.innerHTML = renDueBadgeHtml(x) +
+    (x.dismissed ? `<span class="badge b-gray">✕ ${esc(x.dstatus)}</span>` : '') +
+    (x.upcoming ? `<span class="badge b-green">Already scheduled${x.booked ? ' ' + fmtMD(x.booked) : ''}</span>` : '') +
+    renQuoteBadgeHtml(x) +
+    renTouchBadgeHtml(log, x);
+  body.appendChild(top);
+
+  /* ---- the renewal itself ---- */
+  const dueTxt = fmtFull(x.due) + (x.days < 0 ? ` (${Math.abs(x.days)} days overdue)` : x.days === 0 ? ' (today)' : ` (in ${x.days} days)`);
+  const nextHtml = x.ember
+    ? (x.booked ? esc(fmtFull(x.booked)) + (x.bookedType ? ' · ' + esc(x.bookedType) : '')
+       : x.upcoming ? 'Booked in Ember' + (x.bookedType ? ' · ' + esc(x.bookedType) : '')
+       : 'Nothing booked in Ember yet')
+    : (x.upcoming ? 'A future job for this customer and system is on the Tracker' : 'Nothing scheduled on the Tracker');
+  const rs = sec('Renewal', '<div class="info-grid">' +
+    kv('Building', x.addr ? esc(x.addr) : '') +
+    kv('System', esc(x.system && normName(x.system) !== normName(x.cat) ? x.system + ' (' + x.cat + ')' : x.cat)) +
+    kv('Scope', x.scope && normName(x.scope) !== normName(x.cyc.label) ? esc(x.scope) : '') +
+    kv('Cycle', esc(x.cyc.label + ' — every ' + x.cyc.months + (x.cyc.months === 1 ? ' month' : ' months'))) +
+    kv(x.ember ? 'Last tested' : 'Last serviced', esc(fmtFull(x.last)) + (x.ember && !x.lastClosed ? ' <span class="badge b-amber">visit never closed in Ember — check it</span>' : '')) +
+    kv('Due', esc(dueTxt)) +
+    kv('Next visit', nextHtml) +
+    kv('Source', x.ember ? 'Ember test history (refreshed nightly)'
+        : 'Completed job #' + esc(x.srcKey) + (x.src ? '' : ' (archived)')) +
+    '</div>' +
+    (x.src ? '<div class="ren-acts"><button type="button" class="fu" data-ren="job">Open job #' + esc(x.srcKey) + '</button></div>' : ''));
+  const jb = rs.querySelector('[data-ren="job"]');
+  if (jb) jb.addEventListener('click', () => openDrawer(x.src.uid));
+
+  /* ---- property ---- */
+  const pr = renPropIds(x);
+  if (pr){
+    if (pr.ids.length){
+      const ps = sec('Property', '<div class="d-prop">' +
+        `<span class="d-prop-lbl">${pr.sure ? 'Property' : 'Possible property'}</span>` +
+        pr.ids.map(id => `<button type="button" class="r-pchip" data-ren-prop="${esc(id)}" title="Open ${esc(id)}">${esc(id)}</button>`).join('') +
+        `<span class="d-prop-addr">${esc((window.propAddress && window.propAddress(pr.ids[0])) || '')}</span>` +
+        '</div><div class="ren-note">' + esc(pr.how.charAt(0).toUpperCase() + pr.how.slice(1)) +
+        (pr.ids.length > 1 ? ' · ' + pr.ids.length + ' property records share this address' : '') + '.</div>');
+      ps.querySelectorAll('[data-ren-prop]').forEach(ch =>
+        ch.addEventListener('click', () => renOpenProp(ch.getAttribute('data-ren-prop'))));
+    } else if (x.addr){
+      sec('Property', '<div class="log-none">No property record matches this address yet.</div>');
+    }
+  }
+
+  /* ---- contact + the same actions the row has ---- */
+  const missing = [!x.email && 'email', !x.phone && 'phone number'].filter(Boolean);
+  const cs = sec('Contact', '<div class="info-grid">' +
+    kv('Customer', esc(x.name)) +
+    kv('Email', x.email ? esc(x.email) : '<span class="log-none">none on file</span>') +
+    kv('Phone', x.phone ? esc(fmtUsPhone(x.phone) || x.phone) : '<span class="log-none">none on file</span>') +
+    '</div>' +
+    (missing.length ? `<div class="ren-note">No ${missing.join(' or ')} on file. Contacts are looked up by the customer name, first in the Customers tab and then in past quotes. A row there named exactly “${esc(x.name)}” will fill this in.</div>` : '') +
+    `<div class="ren-acts r-meta">${prefBadge(x.name)}${renActionsHtml(x, true)}</div>`);
+  renWireActs(cs, x, cs);
+
+  /* ---- open quote ---- */
+  if (x.quote){
+    const qs = sec(x.quoteSure === false ? 'Open quote · building not confirmed' : 'Open quote', '<div class="d-results"></div>');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rrow';
+    b.innerHTML = `<span class="t"><b>#${esc(x.quote.key)}</b> Quotes</span><span class="s">${esc(x.quote.cells[4] || '')}</span>`;
+    b.addEventListener('click', () => openDrawer(x.quote.uid));
+    qs.querySelector('.d-results').appendChild(b);
+    if (x.quoteSure === false) qs.insertAdjacentHTML('beforeend', '<div class="ren-note">Same customer and system, but this quote is not tied to this building by a property link or a full street address. Open it and check the address before contacting.</div>');
+  }
+
+  /* ---- everything else due at the same building ---- */
+  const bkey = x.ember ? normName(x.addr) : '';
+  const others = bkey ? computeRenewals().filter(o => o !== x && o.ember && normName(o.addr) === bkey) : [];
+  if (others.length){
+    const os = sec('Also at this building', '<div class="d-results"></div>');
+    const box = os.querySelector('.d-results');
+    others.forEach(o => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'rrow';
+      b.innerHTML = `<span class="t"><b>${esc(o.cyc.label)}</b> ${esc(o.cat)}</span>` +
+        `<span class="s">due ${esc(fmtFull(o.due))} · last tested ${esc(fmtFull(o.last))}` +
+        `${o.dismissed ? ' · ' + esc(o.dstatus) : o.upcoming ? ' · already scheduled' : ''}</span>`;
+      b.addEventListener('click', () => {
+        _renSel = o.rkey;
+        if (!_renList.includes(o.rkey)) _renList = [o.rkey];
+        renderRenPanel(true);
+        if (state.activeTab === 'renewals') renderRenewals();
+      });
+      box.appendChild(b);
+    });
+  }
+
+  /* ---- outreach history ---- */
+  if (CONFIG.ACTIVITY_LOG_SHEET){
+    const hs = sec('Outreach history', '');
+    if (!log.length){
+      hs.insertAdjacentHTML('beforeend', '<div class="log-none">' + (state.activityLoaded
+        ? 'Nothing logged for this renewal yet. Emails, texts, calls and dismissals made from the dashboard show here, starting with v1.05.'
+        : 'Loading activity…') + '</div>');
+    } else {
+      log.slice().reverse().slice(0, 30).forEach(a => {
+        const k = renKind(a);
+        const d = document.createElement('div');
+        d.className = 'log-item';
+        d.innerHTML = `<div class="lt"><span class="badge b-gray">${esc(k.icon + ' ' + k.label)}</span><span>${esc(a[0] || '')}</span><span>${esc(renWho(a))}</span></div>` +
+          `<div class="ld">${esc(a[5] || a[2] || '')}</div>`;
+        hs.appendChild(d);
+      });
+      if (log.length > 30) hs.insertAdjacentHTML('beforeend', `<div class="ren-note">Showing the latest 30 of ${log.length}.</div>`);
+    }
+  }
+  body.scrollTop = keep;
+}
+$('#rnClose').addEventListener('click', closeRenPanel);
+$('#renOverlay').addEventListener('click', closeRenPanel);
+$('#rnPrev').addEventListener('click', () => stepRen(-1));
+$('#rnNext').addEventListener('click', () => stepRen(1));
+/* Capture phase on purpose: this must decide "is something sitting on top of the
+   panel?" BEFORE that surface's own Escape handler closes it, or one Escape
+   would close both. */
+document.addEventListener('keydown', e => {
+  if (!_renSel || !$('#renPanel').classList.contains('on')) return;
+  if (e.key !== 'Escape' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  if (['#drawer', '#mailWrap', '#smsWrap', '#callWrap', '#threadWrap', '#histWrap'].some(sel => { const w = $(sel); return w && w.classList.contains('on'); })) return;
+  const typing = /input|textarea|select/i.test((document.activeElement && document.activeElement.tagName) || '');
+  if (e.key === 'Escape'){ if (typing) document.activeElement.blur(); else closeRenPanel(); return; }
+  if (typing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  stepRen(e.key === 'ArrowLeft' ? -1 : 1);
+}, true);
 
 /* ---- renewal outcomes (✕ Dismiss — saved in the Renewal Status tab) ----
    "Declined this cycle" snoozes the item until the next cycle comes due, then it
@@ -3860,7 +4292,7 @@ async function saveRenewalStatus(x, status){
     _ren.ts = -1;   // renewals cache is stale — recompute on next render
     saveCache();
     if (CONFIG.ACTIVITY_LOG_SHEET){
-      const entry = [when, state.email, 'Renewal outcome', 'Renewals', x.srcKey || '',
+      const entry = [when, state.email, 'Renewal outcome', 'Renewals', renLogKey(x),   // v1.05 — was blank for Ember rows
         x.name + ' — ' + x.cyc.label + ' ' + x.cat + ' → ' + (status || 'restored'), ''];
       state.activity.push(entry);
       logActivityAppend(entry);
@@ -3930,7 +4362,7 @@ async function draftOutreach(x, btn){
         body: JSON.stringify({
           type:'renewal_outreach', customer:x.name, address:x.addr || '', category:x.cat, cycle:x.cyc.label,
           lastServiced:fmtFull(x.last), dueDate:fmtFull(x.due), daysUntil:x.days,
-          quoteOut: x.quote ? x.quote.key : null
+          quoteOut: x.quote && x.quoteSure !== false ? x.quote.key : null   // v1.07 — only a quote known to be for this building
         }),
         signal: ctl.signal
       });
@@ -4170,10 +4602,13 @@ function logEmail(person, fromAlias, to, subject, replyTo){
   }).catch(() => {});
   /* keep the Activity Log entry so History + the drawer still show it */
   if (CONFIG.ACTIVITY_LOG_SHEET){
-    const entry = [new Date().toLocaleString(), state.email, 'Email sent (' + mailType + ')', 'Renewals', key,
+    /* v1.05 — the Activity Log row (and only it) falls back to the renewal key, so
+       an Ember renewal's email can be found again. The Email Log row above keeps `key`. */
+    const entry = [new Date().toLocaleString(), state.email, 'Email sent (' + mailType + ')', 'Renewals', key || renLogKey(mailCtx),
       'To ' + to + ' — ' + subject + (person ? ' — by ' + person : '') + (replyTo ? ' — replies to ' + replyTo : ''), ''];
     state.activity.push(entry);
     logActivityAppend(entry);
+    if (mailType === 'renewal') renTouched();
   }
 }
 
@@ -4351,11 +4786,17 @@ async function placeCall(isRetry){
    the next data load. */
 function logCallActivity(to){
   if (!CONFIG.ACTIVITY_LOG_SHEET) return;
+  /* v1.05 — a call placed from a renewal is logged under Renewals with the renewal
+     key (it used to read Quotes or Dialer, blank-keyed for Ember rows). Every other
+     call is logged exactly as before. The Voice service still gets srcKey only. */
+  const ren = !!(callCtx && callCtx.ren);
   const entry = [new Date().toLocaleString(), state.email, 'Call placed',
-    callCtx && callCtx.srcKey ? 'Quotes' : 'Dialer', callCtx && callCtx.srcKey ? callCtx.srcKey : '',
-    'To ' + fmtUsPhone(to) + ' via ' + VOICE_CALLER_ID, ''];
+    ren ? 'Renewals' : (callCtx && callCtx.srcKey ? 'Quotes' : 'Dialer'),
+    ren ? renLogKey(callCtx) : (callCtx && callCtx.srcKey ? callCtx.srcKey : ''),
+    'To ' + fmtUsPhone(to) + ' via ' + VOICE_CALLER_ID + (ren && callCtx.renLabel ? ' \u2014 ' + callCtx.renLabel : ''), ''];
   state.activity.push(entry);
   logActivityAppend(entry);
+  if (ren) renTouched();
 }
 
 $('#cClose').addEventListener('click', closeCaller);
@@ -4657,10 +5098,13 @@ function logSmsActivity(person, to, ctx, type){
     }).catch(() => {});
   }
   if (CONFIG.ACTIVITY_LOG_SHEET){
-    const entry = [new Date().toLocaleString(), state.email, 'Text sent (' + smsType + ')', 'SMS', key,
-      'To ' + to + (person ? ' \u2014 by ' + person : ''), ''];
+    /* v1.05 — Activity Log only: fall back to the renewal key and name the renewal.
+       The SMS Outbox row was already written with ctx.srcKey and is not touched. */
+    const entry = [new Date().toLocaleString(), state.email, 'Text sent (' + smsType + ')', 'SMS', key || renLogKey(ctx),
+      'To ' + to + (person ? ' \u2014 by ' + person : '') + (ctx && ctx.ren && ctx.renLabel ? ' \u2014 ' + ctx.renLabel : ''), ''];
     state.activity.push(entry);
     logActivityAppend(entry);
+    if (smsType === 'renewal') renTouched();
   }
 }
 /* poll the queued row once after ~8 s so the sender sees SENT / FAILED */
@@ -5657,15 +6101,16 @@ function logItemNode(a, opts = {}){
   const who = String(a[1] || '').split('@')[0];
   const key = String(a[4] ?? '').trim();
   const isUndo = low(a[2]).startsWith('undo');
+  const isRenKey = /^E\|/.test(key);   // v1.05 — an Ember renewal key: there is no #record to jump to
   div.innerHTML = `
     <div class="lt">
-      ${opts.showKey && key ? `<button type="button" class="h-key">#${esc(key)}</button>` : ''}
+      ${opts.showKey && key && !isRenKey ? `<button type="button" class="h-key">#${esc(key)}</button>` : ''}
       <span>${esc(a[0] || '')}</span><span>${esc(who)}</span>
       ${a[3] ? `<span class="badge b-gray">${esc(a[3])}</span>` : ''}
       ${isUndo ? '<span class="badge b-amber">Undo</span>' : ''}
     </div>
     <div class="ld">${esc(a[5] || a[2] || '')}</div>`;
-  if (opts.showKey && key){
+  if (opts.showKey && key && !isRenKey){
     div.querySelector('.h-key').addEventListener('click', () => {
       const meta = parseUndoData(a);
       const tab = (meta && TABS.find(t => t.id === meta.t)) || TABS.find(t => t.sheet === a[3]) || activeTabDef();
@@ -7416,6 +7861,22 @@ window.rowByUid = rowByUid; window.tabOfUid = tabOfUid;
     '.rev-btn{border:1px solid #C9D6C9;background:#EEF5EE;color:#1E6B3C;border-radius:9px;font:inherit;font-size:13.5px;font-weight:600;padding:7px 12px;cursor:pointer}',
     '.rev-btn-flag{border-color:#E4D2AC;background:#FBF3DF;color:#8A5A00}',
     '.rev-btn:disabled{opacity:.55;cursor:default}',
+    /* v1.06 — system register + tester notes in the property detail */
+    '.sysd-row{padding:8px 0;border-bottom:1px solid #ECEAE4}',
+    '.sysd-row:first-child{padding-top:2px}',
+    '.sysd-row:last-child{border-bottom:0;padding-bottom:0}',
+    '.sysd-det{font-size:13.5px;color:#2C2F36;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}',
+    '.sysd-meta{font-size:12.5px;color:#767B85;line-height:1.45;margin-top:3px;overflow-wrap:anywhere}',
+    '.sysd-due{display:inline-block;font-size:12.5px;font-weight:650;color:#4A4F58;margin-left:9px;white-space:nowrap}',
+    '.sysd-late{color:#9E2724}',
+    '.pnote{border:1px solid #ECEAE4;background:#FAF9F6;border-radius:9px;padding:8px 11px;margin:0 0 7px}',
+    '.pnote-hd{font-size:12.5px;color:#767B85;line-height:1.4;overflow-wrap:anywhere}',
+    '.pnote-tx{font-size:14px;color:#2C2F36;line-height:1.5;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}',
+    '.pnote-form{margin-top:10px}',
+    '.pnote-form textarea,.pnote-form select,.pnote-form input{font:inherit;font-size:16px;color:#1E2126;background:#FFFFFF;border:1px solid #D8D5CD;border-radius:9px;padding:8px 10px;box-sizing:border-box;max-width:100%}',
+    '.pnote-form textarea{display:block;width:100%;min-height:112px;resize:vertical;line-height:1.45}',
+    '.pnote-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:7px}',
+    '.pnote-row select,.pnote-row input{flex:1 1 150px;min-width:0}',
     '.prop-sec{margin-top:14px;padding-top:12px;border-top:1px solid #ECEAE4}',
     '.prop-sec b{font-size:14.5px;color:#1E2126}',
     '.prop-sec .cnt{font-size:13px;color:#767B85;font-weight:400}',
@@ -7447,14 +7908,40 @@ window.rowByUid = rowByUid; window.tabOfUid = tabOfUid;
   };
 
   var P = { loaded:false, loading:false, err:null, session:null,
-            props:[], byId:{}, links:{}, rels:{}, custs:{}, custLatest:{}, ember:{}, sysdb:{}, reviews:{}, reviewsOk:false, refIdx:{}, sel:null, filter:'all' };
+            props:[], byId:{}, links:{}, rels:{}, custs:{}, custLatest:{}, ember:{}, sysdb:{}, reviews:{}, reviewsOk:false, notes:{}, notesOk:false, sysd:{}, sysdOk:false, refIdx:{}, sel:null, filter:'all',
+            owner:null, gen:0,          /* v1.07 — the account this layer was read under + a counter that outdates requests in flight */
+            xAt:{}, xT0:0, xN:0 };      /* v1.07 — per-building refresh times for notes/register, time of the full load, notes saved here */
+  var NOTE_COLS = 'id,property_id,note_date,system,note,author,entered_by,source,created_at';
+  var SYSD_COLS = 'property_id,system,details,monitored_by,last_tested,tested_by,next_due,cycle_months';
 
-  sb.auth.getSession().then(function(r){
-    P.session = r.data ? r.data.session : null;
-    if (P.session && !P.loaded && propAllowed()) load();   /* chips need this on every tab */
-    rerender();
-  });
-  sb.auth.onAuthStateChange(function(_e, sess){ P.session = sess; if (sess && !P.loaded && propAllowed()) load(); rerender(); });
+  /* v1.07 — the layer belongs to ONE Team Chat (Supabase) account. Team Chat
+     can sign out and sign in again without a page reload, and until now only
+     P.session changed: everything already in memory stayed, so the next
+     account saw data fetched under the first one, with no new RLS read.
+     Now a change of account (sign-out included) empties the layer, outdates
+     any request still in flight (P.gen) and reads it again as the new account.
+     A token refresh for the SAME account changes nothing. */
+  function sessUid(s){ var u = s && s.user; return u ? (String(u.id || u.email || '').toLowerCase() || null) : null; }
+  function resetLayer(){
+    P.gen++;
+    P.owner = null; P.loaded = false; P.loading = false; P.err = null; P.truncated = false;
+    P.props = []; P.byId = {}; P.links = {}; P.rels = {}; P.custs = {}; P.custLatest = {}; P.ember = {}; P.sysdb = {};
+    P.reviews = {}; P.reviewsOk = false; P.notes = {}; P.notesOk = false; P.sysd = {}; P.sysdOk = false; P.refIdx = {};
+    P.xAt = {}; P.xT0 = 0;
+    _addrIdx = null; _sysIdx = null; _actIdx = null;   /* derived indexes are built from the data just dropped */
+    sendNote.busy = false;
+  }
+  function onSession(sess){
+    var swapped = P.owner !== null && P.owner !== sessUid(sess);
+    P.session = sess;
+    if (swapped) resetLayer();
+    if (sess && !P.loaded && propAllowed()) load();   /* chips need this on every tab */
+    /* P-number chips on Quotes / Tracker rows came from the dropped data too */
+    var busy = (typeof window.hasUnsaved === 'function') && window.hasUnsaved();
+    if (swapped && window.renderAll && !busy) window.renderAll(); else rerender();
+  }
+  sb.auth.getSession().then(function(r){ onSession(r.data ? r.data.session : null); });
+  sb.auth.onAuthStateChange(function(_e, sess){ onSession(sess); });
   /* v0.46 — called by the dashboard the moment the roster is resolved; this is
      what starts the (now-delayed) property load for non-Field accounts. */
   window.__propRolesReady = function(){ if (P.session && !P.loaded && propAllowed()) load(); rerender(); };
@@ -7466,7 +7953,9 @@ window.rowByUid = rowByUid; window.tabOfUid = tabOfUid;
   function load(){
     if (!propAllowed()) return;      /* Field accounts never fetch the layer */
     if (P.loading || P.loaded) return;
-    P.loading = true; P.err = null; rerender();
+    P.loading = true; P.err = null;
+    var gen = ++P.gen; P.owner = sessUid(P.session);   /* v1.07 — whose read this is */
+    rerender();
     Promise.all([
       sb.from('properties').select('*').order('property_id').range(0, 999),
       sb.from('record_property_links').select('property_id,source_type,source_reference,relationship_type,match_method').range(0, 4999),
@@ -7475,8 +7964,14 @@ window.rowByUid = rowByUid; window.tabOfUid = tabOfUid;
       sb.from('property_external_ids').select('property_id,system,external_id,note').range(0, 999),
       sb.from('ember_location_crosswalk').select('ember_location_uuid,ember_record_name,property_id,mapping_status').range(0, 999),
       sb.from('property_systems').select('property_id,system').range(0, 3999),
-      sb.from('property_reviews').select('property_id,verdict,note,reviewer,created_at').range(0, 1999)
+      sb.from('property_reviews').select('property_id,verdict,note,reviewer,created_at').range(0, 1999),
+      /* v1.06 — rs[8] tester notes (newest first) and rs[9] the system
+         register. Both optional: optq() turns even a thrown request into an
+         { error } result, so neither can reject the Promise.all. */
+      optq(sb.from('property_notes').select(NOTE_COLS).order('note_date', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).range(0, 4999)),
+      optq(sb.from('property_system_details').select(SYSD_COLS).order('system', { ascending: true }).range(0, 3999))
     ]).then(function(rs){
+      if (gen !== P.gen) return;   /* v1.07 — the account changed while this was in flight: not this account's data */
       /* v0.49 — only the six core datasets are load-fatal. property_systems
          (rs[6]) is an optional enrichment: if the table is missing, its
          migration lands late, or RLS is misconfigured, the layer must still
@@ -7490,7 +7985,7 @@ window.rowByUid = rowByUid; window.tabOfUid = tabOfUid;
         console.warn('Properties: record_property_links hit the 5000-row ceiling — property chips may be incomplete. Paginate this query.');
         P.truncated = true;
       }
-      P.props = rs[0].data || []; P.byId = {}; P.links = {}; P.rels = {}; P.custs = {}; P.custLatest = {}; P.ember = {}; P.sysdb = {}; P.reviews = {}; P.reviewsOk = false;
+      P.props = rs[0].data || []; P.byId = {}; P.links = {}; P.rels = {}; P.custs = {}; P.custLatest = {}; P.ember = {}; P.sysdb = {}; P.reviews = {}; P.reviewsOk = false; P.notes = {}; P.notesOk = false; P.sysd = {}; P.sysdOk = false;
       P.props.forEach(function(p){ P.byId[p.property_id] = p; });
       P.refIdx = {};
       (rs[1].data || []).forEach(function(l){
@@ -7543,12 +8038,30 @@ window.rowByUid = rowByUid; window.tabOfUid = tabOfUid;
         P.reviewsOk = true;   /* v0.55 — the section renders only when this dataset actually loaded */
         (rs[7].data || []).forEach(function(v){ grp(P.reviews, v.property_id, v); });
       }
+      /* v1.06 — tester notes and the system register; optional datasets,
+         isolated the same way property_reviews is: an error only hides
+         that one section, it never fails the property layer. */
+      if (rs[8].error){
+        console.warn('Properties: property_notes unavailable (' + ((rs[8].error && rs[8].error.message) || rs[8].error) + ') \u2014 tester notes hidden.');
+      } else {
+        P.notesOk = true;
+        (rs[8].data || []).forEach(function(n){ grp(P.notes, n.property_id, n); });
+        if ((rs[8].data || []).length >= 5000) console.warn('Properties: property_notes hit the 5000-row ceiling \u2014 the oldest tester notes are not shown. Paginate this query.');
+      }
+      if (rs[9].error){
+        console.warn('Properties: property_system_details unavailable (' + ((rs[9].error && rs[9].error.message) || rs[9].error) + ') \u2014 system register hidden.');
+      } else {
+        P.sysdOk = true;
+        (rs[9].data || []).forEach(function(x){ grp(P.sysd, x.property_id, x); });
+      }
+      P.xT0 = Date.now(); P.xAt = {};   /* v1.07 — notes/register are fresh as of now */
       P.loaded = true; P.loading = false; rerender();
       /* v0.35: chips live on Quotes/Tracker too, so refresh the current view
          when the layer arrives — but never stomp on a half-typed edit. */
       var busy = (typeof window.hasUnsaved === 'function') && window.hasUnsaved();
       if (window.renderAll && !busy) window.renderAll();
     }).catch(function(e){
+      if (gen !== P.gen) return;   /* v1.07 */
       P.loading = false; P.err = (e && e.message) || String(e); rerender();
     });
   }
@@ -7620,6 +8133,76 @@ window.rowByUid = rowByUid; window.tabOfUid = tabOfUid;
   /*PLEAVE_END*/
   window.__propLeftTab = function(){ leaveDetail(false); };
   window.__propHasDetail = function(){ return !!P.sel; };
+  window.__propLoaded = function(){ return !!P.loaded && propAllowed(); };   /* v1.05 — the renewal panel tells "no match" from "not loaded yet" */
+  /* v1.07 — changes whenever the layer arrives, is dropped or is re-read: the
+     renewals list caches quote-to-building matches made from it */
+  window.__propStamp = function(){ return (P.loaded && propAllowed()) ? P.gen : 0; };
+  /* v1.07 / v1.08 — is this open quote about the building at `address`?
+       'yes' / 'no' / 'unknown'.
+     'yes' takes one of two things, nothing weaker:
+       - a verified link: the quote's property records include the property
+         that matches the building's address EXACTLY, or
+       - a full address: the quote title (or a property the quote is linked
+         to) carries the same street number, street name AND street type.
+     'no': the quote is tied to, or names, a different address.
+     'unknown': everything else, e.g. no address anywhere, a missing street
+       type, or names that agree only if a leading N/S/E/W is ignored. The
+       caller shows those as "check building".
+     v1.08: the title used to be searched for number + name with the street
+     type dropped, so "123 Main Avenue" matched "123 Main Street"; and a same
+     number on another street ("123 Oak Street") came back 'unknown' instead
+     of 'no'. Never links anything. */
+  function addrParts(a){
+    var cut = addrKey(a).split('|'), num = (/^\d+/.exec(cut[0]) || [''])[0];
+    return { num: num, name: cut[0].slice(num.length), type: cut[1] || '' };
+  }
+  function addrDirEq(x, y){   /* "SSANTAFE" vs "SANTAFE": equal once a leading direction letter is ignored */
+    return (/^[NSEW]/.test(x) && x.length > 3 && x.slice(1) === y) || (/^[NSEW]/.test(y) && y.length > 3 && y.slice(1) === x);
+  }
+  /* 'same' = number, name and type all agree · 'near' = cannot be told apart
+     for sure (see above) · 'diff' = a different address */
+  function addrCmp(a, b){
+    if (!a.num || !b.num || a.num !== b.num || !a.name || !b.name) return 'diff';
+    if (a.type && b.type){
+      if (a.type !== b.type) return 'diff';
+      return a.name === b.name ? 'same' : (addrDirEq(a.name, b.name) ? 'near' : 'diff');
+    }
+    if (!a.type && !b.type) return a.name === b.name ? 'near' : 'diff';
+    /* one side has no street type, so its "name" may run on into other words */
+    var typed = a.type ? a : b, bare = a.type ? b : a;
+    var starts = function(n){ return !!n && bare.name.indexOf(n) === 0; };
+    return (starts(typed.name) || (/^[NSEW]/.test(typed.name) && typed.name.length > 3 && starts(typed.name.slice(1))) ||
+            (/^[NSEW]/.test(bare.name) && bare.name.slice(1).indexOf(typed.name) === 0)) ? 'near' : 'diff';
+  }
+  window.propQuoteAt = function(quoteKey, quoteTitle, address){
+    var b = addrParts(address);
+    if (!b.num || !b.name) return 'unknown';
+    if (P.loaded && propAllowed()){
+      var qIds = window.propForRecord('quotes', quoteKey) || [];
+      if (qIds.length){
+        var sg = window.propSuggest(address);
+        if (sg && sg.exact) return qIds.some(function(id){ return sg.ids.indexOf(id) !== -1; }) ? 'yes' : 'no';
+        /* the building has no exact property record: compare it with the
+           addresses of the properties the quote IS linked to */
+        var best = 'diff';
+        qIds.forEach(function(id){
+          var c = addrCmp(addrParts((P.byId[id] || {}).normalized_address), b);
+          if (c === 'same' || (c === 'near' && best === 'diff')) best = c;
+        });
+        return best === 'same' ? 'yes' : (best === 'near' ? 'unknown' : 'no');
+      }
+    }
+    /* no link: read the title at every place the building's street number appears */
+    var t = String(quoteTitle == null ? '' : quoteTitle), seen = '';
+    var re = new RegExp('(^|[^0-9])' + b.num + '(?![0-9])', 'g'), m;
+    while ((m = re.exec(t))){
+      var c2 = addrCmp(addrParts(t.slice(m.index + m[1].length)), b);
+      if (c2 === 'same') return 'yes';
+      if (c2 === 'near') seen = 'near';
+    }
+    if (seen) return 'unknown';
+    return addrFromTitle(t) ? 'no' : 'unknown';
+  };
 
   window.propOpen = function(pid){
     if (!P.loaded || !propAllowed() || !P.byId[pid]) return;
@@ -8094,6 +8677,76 @@ window.rowByUid = rowByUid; window.tabOfUid = tabOfUid;
                         '<div class="prop-body"><div class="prop-sys" style="margin-top:2px">' +
                         SY.map(function(x){ return '<span class="prop-syschip">' + esc(x) + '</span>'; }).join('') +
                         '</div></div></div>';
+    /* v1.06 — system register: what is installed in this building, from
+       Supabase table property_system_details. Read-only here (the browser
+       has no write policy on it). Renders only when the dataset loaded and
+       has rows for this building. */
+    var SD = P.sysdOk ? (P.sysd[pid] || []) : [];
+    if (SD.length){
+      var tdy = isoToday();
+      var CYC = { 3:'Quarterly', 6:'Semi-annual', 12:'Annual', 36:'3-year', 60:'5-year' };
+      h += '<div class="prop-sec"><b>Systems in the building</b> <span class="cnt">(' + SD.length + ')</span><div class="prop-body">';
+      SD.forEach(function(x){
+        var due = String(x.next_due || '').slice(0, 10), late = !!due && due < tdy;
+        var meta = [];
+        if (x.last_tested) meta.push('Last tested ' + esc(fmtD(x.last_tested)) + (x.tested_by ? ' by ' + esc(x.tested_by) : ''));
+        var cm = parseInt(x.cycle_months, 10);
+        if (cm > 0) meta.push(CYC[cm] ? CYC[cm] + ' cycle' : 'Every ' + cm + ' months');
+        if (x.monitored_by) meta.push('Monitored by ' + esc(x.monitored_by));
+        h += '<div class="sysd-row"><b>' + esc(x.system || 'System') + '</b>' +
+             (due ? '<span class="sysd-due' + (late ? ' sysd-late' : '') + '">' + (late ? '\u26A0 Was due ' : 'Next due ') + esc(fmtD(due)) + '</span>' : '') +
+             (x.details ? '<div class="sysd-det">' + esc(x.details) + '</div>' : '') +
+             (meta.length ? '<div class="sysd-meta">' + meta.join(' \u00b7 ') + '</div>' : '') +
+             '</div>';
+      });
+      h += '</div></div>';
+    }
+    /* v1.06 — tester notes: what the next tester should know about this
+       building, newest first, from Supabase table property_notes. Any
+       signed-in teammate with Properties access can add one. The browser
+       SENDS entered_by = the signed-in email; what enforces it (and insert-
+       only: no edit, no delete) is the table's row-level security, not this
+       page. No prices and no passcodes belong here.
+       A background refresh re-renders this page, so whatever is already
+       typed in the box for THIS building is carried into the new markup. */
+    if (P.notesOk){
+      var NT = P.notes[pid] || [];
+      var oT = document.getElementById('propNoteText'), oS = document.getElementById('propNoteSys'), oA = document.getElementById('propNoteAuthor');
+      var keep = !!oT && oT.getAttribute('data-pid') === pid;
+      var dT = keep ? oT.value : '', dS = (keep && oS) ? oS.value : '', dA = (keep && oA) ? oA.value : noteAuthorDefault();
+      var sysOpts = [], sysSeen = {};
+      /* picker: this building's register systems, then its history chips,
+         then the systems Ace tests. A name already covered by an earlier
+         one (register "Fire alarm" vs chip "Alarm") is not listed twice;
+         Backflow / Extinguisher only appear when this building has them. */
+      SD.map(function(x){ return x.system; }).concat(SY, SYS_DEFS.map(function(d){ return d[0]; }).filter(function(n){ return !/backflow|extinguisher/i.test(n); })).forEach(function(n){
+        n = String(n == null ? '' : n).trim(); var k = n.toLowerCase();
+        if (!n || sysSeen[k]) return;
+        sysSeen[k] = 1; systemsFromText(n).forEach(function(c){ sysSeen[c.toLowerCase()] = 1; });
+        sysOpts.push(n);
+      });
+      h += '<div class="prop-sec"><b>Tester notes</b>' + (NT.length ? ' <span class="cnt">(' + NT.length + ')</span>' : '') + '<div class="prop-body">';
+      NT.forEach(function(n){
+        var who = String(n.author || '').trim(), by = String(n.entered_by || '').split('@')[0];
+        var hd = [esc(fmtD(n.note_date || String(n.created_at || '').slice(0, 10)))];
+        if (n.system) hd.push(esc(n.system));
+        if (who) hd.push(esc(who));
+        if (by && by.toLowerCase() !== who.toLowerCase()) hd.push('entered by ' + esc(by));
+        h += '<div class="pnote"><div class="pnote-hd">' + hd.join(' \u00b7 ') + '</div>' +
+             '<div class="pnote-tx">' + esc(n.note) + '</div></div>';
+      });
+      if (!NT.length) h += '<div class="prop-meta" style="margin:0 0 8px">No notes yet \u2014 add what the next tester should know about this building.</div>';
+      h += '<div class="pnote-form">' +
+           '<textarea id="propNoteText" data-pid="' + esc(pid) + '" rows="4" maxlength="2000" aria-label="Add a note" ' +
+           'placeholder="No prices and no passcodes. Add a note for the next tester: access, where the panel or riser is, who to ask for, what to bring.">\n' + esc(dT) + '</textarea>' +
+           '<div class="pnote-row">' +
+           '<select id="propNoteSys" aria-label="System (optional)"><option value="">Whole building</option>' +
+           sysOpts.map(function(n){ return '<option value="' + esc(n) + '"' + (n === dS ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
+           '<input id="propNoteAuthor" type="text" maxlength="80" autocomplete="off" aria-label="Who gave this note" placeholder="Who gave this note" value="' + esc(dA) + '">' +
+           '<button id="propNoteSave" class="rev-btn" type="button"' + (sendNote.busy ? ' disabled' : '') + '>Save note</button>' +
+           '</div></div>';
+      h += '</div></div>';
+    }
     /* v0.54/55 — address check: the frozen grade stays read-only, but any
        signed-in teammate with Properties access (Field accounts never see
        this layer) can confirm the grouping or flag a problem right here.
@@ -8271,13 +8924,104 @@ window.rowByUid = rowByUid; window.tabOfUid = tabOfUid;
     return h;
   }
 
+  /* v1.06 — helpers for the system register and tester notes */
+  /* optional query: never rejects, a thrown request becomes { error } */
+  function optq(q){ return q.then(function(r){ return r; }, function(e){ return { data: null, error: e || new Error('request failed') }; }); }
+  /* today as YYYY-MM-DD in the device's own time zone (never UTC) */
+  function isoToday(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  /* 2026-03-14 or a full timestamp -> 3/14/2026, read as written: no Date
+     object, so a date can never slip a day across time zones. Pure. */
+  function fmtD(v){
+    var s = String(v == null ? '' : v), m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+    return m ? (+m[2]) + '/' + (+m[3]) + '/' + m[1] : s;
+  }
+  /* the signed-in teammate's first name, same convention as the rest of
+     the dashboard (paola@... -> Paola); editable in the form because the
+     note often comes from someone else (a tech on the phone, the manager). */
+  function noteAuthorDefault(){
+    var n = String((P.session && P.session.user && P.session.user.email) || '').split('@')[0];
+    return n ? n.charAt(0).toUpperCase() + n.slice(1) : '';
+  }
+  /* v1.07 — tester notes and the register are written by other people (and
+     the register by a server job), but the layer loads once per page. So the
+     two are read again for ONE building when it is opened and whenever the
+     dashboard's background refresh redraws it, at most once a minute per
+     building. A failed refresh keeps what is on screen. The answer is dropped
+     if the account changed meanwhile, and its notes are dropped if a note was
+     saved here meanwhile (the list on screen is then the newer one). */
+  var XTRA_MS = 60000;
+  function refreshExtras(pid){
+    if (!pid || !P.loaded || !P.session || (!P.notesOk && !P.sysdOk)) return;
+    var now = Date.now();
+    if (now - (P.xAt[pid] || P.xT0 || 0) < XTRA_MS) return;
+    P.xAt[pid] = now;                       /* also stops a second request while this one is in flight */
+    var gen = P.gen, xN = P.xN;
+    Promise.all([
+      P.notesOk ? optq(sb.from('property_notes').select(NOTE_COLS).eq('property_id', pid).order('note_date', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).range(0, 999)) : null,
+      P.sysdOk ? optq(sb.from('property_system_details').select(SYSD_COLS).eq('property_id', pid).order('system', { ascending: true }).range(0, 199)) : null
+    ]).then(function(rs){
+      if (gen !== P.gen) return;
+      var changed = false;
+      [[rs[0], 'notes', 'property_notes'], [rs[1], 'sysd', 'property_system_details']].forEach(function(t){
+        var r = t[0];
+        if (!r) return;
+        if (r.error){ console.warn('Properties: ' + t[2] + ' refresh failed (' + ((r.error && r.error.message) || r.error) + ') — keeping what is on screen.'); return; }
+        if (t[1] === 'notes' && xN !== P.xN) return;
+        var rows = r.data || [];
+        if (JSON.stringify(rows) === JSON.stringify(P[t[1]][pid] || [])) return;
+        P[t[1]][pid] = rows; changed = true;
+      });
+      if (changed && P.sel === pid) rerender();
+    });
+  }
+  function sendNote(pid, btn){
+    if (!pid || !P.session || !P.notesOk || sendNote.busy) return;
+    var say = function(m, k){ if (typeof window.toast === 'function') window.toast(m, k); };
+    var tx = document.getElementById('propNoteText'), sy = document.getElementById('propNoteSys'), au = document.getElementById('propNoteAuthor');
+    if (!tx || tx.getAttribute('data-pid') !== pid) return;
+    var note = String(tx.value || '').trim();
+    if (!note){ say('Type the note first.'); try { tx.focus(); } catch(_e){} return; }
+    var email = (P.session.user && P.session.user.email) || '';
+    var row = { property_id: pid, note_date: isoToday(), system: (sy && sy.value) || null, note: note,
+                author: (au && String(au.value || '').trim()) || noteAuthorDefault() || null, entered_by: email, source: 'dashboard' };
+    sendNote.busy = true;
+    if (btn) btn.disabled = true;
+    var gen = P.gen;   /* v1.07 */
+    var fail = function(msg){
+      if (gen !== P.gen) return;   /* v1.07 — the account changed: the form this belonged to is gone */
+      sendNote.busy = false;
+      var b = document.getElementById('propNoteSave'); if (b) b.disabled = false;
+      say('Could not save the note: ' + (msg || 'error') + ' \u2014 your text is still in the box.', 'err');
+    };
+    sb.from('property_notes').insert(row).select().then(function(res){
+      if (res.error) return fail(res.error.message);
+      if (gen !== P.gen) return;   /* v1.07 — saved, but the layer now belongs to another account */
+      sendNote.busy = false;
+      P.xN++;                      /* v1.07 — a refresh still in flight predates this note */
+      var saved = (res.data && res.data[0]) || row;
+      if (!saved.created_at) saved.created_at = new Date().toISOString();
+      (P.notes[pid] = P.notes[pid] || []).unshift(saved);   /* newest first */
+      /* empty the box so the re-render does not carry the saved text back in;
+         only if it still holds exactly what was sent */
+      var cur = document.getElementById('propNoteText');
+      if (cur && cur.getAttribute('data-pid') === pid && String(cur.value || '').trim() === note){
+        cur.value = '';
+        var cs = document.getElementById('propNoteSys'); if (cs) cs.value = '';
+      }
+      say('Note saved.');
+      renderProperties();
+    }, function(e){ fail(e && e.message); });
+  }
+
   function sendReview(pid, verdict, note, btn){
     if (!pid || !P.session) return;
     var email = (P.session.user && P.session.user.email) || '';
     if (btn) btn.disabled = true;
+    var gen = P.gen;   /* v1.07 */
     sb.from('property_reviews').insert({ property_id: pid, verdict: verdict, note: note, reviewer: email })
       .select().then(function(res){
         if (btn) btn.disabled = false;
+        if (gen !== P.gen) return;   /* v1.07 — the account changed while this was in flight */
         if (res.error){
           if (typeof window.toast === 'function') window.toast('Could not save the check: ' + (res.error.message || 'error'));
           return;
@@ -8311,7 +9055,16 @@ window.rowByUid = rowByUid; window.tabOfUid = tabOfUid;
       main.innerHTML = '<div class="prop-center">Loading the property layer\u2026</div>';
       return;
     }
+    /* v1.06 — a background refresh re-renders this page while someone may be
+       typing a tester note: detail() carries the text over, this puts the
+       cursor back where it was. */
+    var nfEl = document.activeElement, nfId = (nfEl && /^propNote(Text|Sys|Author)$/.test(nfEl.id || '')) ? nfEl.id : '', nfA = null, nfB = null;
+    if (nfId && nfEl.tagName !== 'SELECT'){ try { nfA = nfEl.selectionStart; nfB = nfEl.selectionEnd; } catch(_e){} }
     main.innerHTML = P.sel ? detail(P.sel) : list();
+    if (nfId){
+      var nfNew = document.getElementById(nfId);
+      if (nfNew){ try { nfNew.focus({ preventScroll: true }); if (nfA != null) nfNew.setSelectionRange(nfA, nfB); } catch(_e){} }
+    }
     var back = document.getElementById('propBack');
     if (back) back.addEventListener('click', function(){ leaveDetail(true); });
     Array.prototype.forEach.call(main.querySelectorAll('.act-open,.refOpen'), function(el){
@@ -8319,6 +9072,9 @@ window.rowByUid = rowByUid; window.tabOfUid = tabOfUid;
         if (typeof window.openDrawer === 'function') window.openDrawer(el.getAttribute('data-uid'));
       });
     });
+    if (P.sel) refreshExtras(P.sel);   /* v1.07 — keep this building's notes and register current */
+    var nsb = document.getElementById('propNoteSave');
+    if (nsb) nsb.addEventListener('click', function(){ sendNote(P.sel, nsb); });
     var cb = document.getElementById('propConfirmBtn');
     if (cb) cb.addEventListener('click', function(){ sendReview(P.sel, 'confirm', null, cb); });
     var fb2 = document.getElementById('propFlagBtn');
